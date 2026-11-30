@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE, clearAuthSession, getStoredUser } from '../../utils/gameHelpers';
 import './Dashboard.css';
 
 const AdminUsers = () => {
@@ -8,33 +9,40 @@ const AdminUsers = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchUsers();
-  }, [navigate]);
-
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     const token = localStorage.getItem('token');
+    const storedUser = getStoredUser();
     if (!token) {
       navigate('/login');
       return;
     }
-    
+    if (storedUser && storedUser.role !== 'admin') {
+      navigate(storedUser.role === 'developer' ? '/developer/dashboard' : '/user/dashboard');
+      return;
+    }
+
     try {
       const config = { headers: { Authorization: `Bearer ${token}` } };
-      const response = await axios.get('http://localhost:5000/api/admin/users', config);
+      const response = await axios.get(`${API_BASE}/api/admin/users`, config);
       setUsers(response.data);
     } catch (error) {
       console.error('Error fetching users', error);
       if (error.response?.status === 401) {
-        localStorage.removeItem('token');
+        clearAuthSession();
         navigate('/login');
+      } else if (error.response?.status === 403) {
+        navigate('/user/dashboard');
       }
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
-  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  const currentUser = getStoredUser() || {};
 
   const handleDeleteUser = async (userId, userName) => {
     if (userId === currentUser._id) {
@@ -46,7 +54,7 @@ const AdminUsers = () => {
     try {
       const token = localStorage.getItem('token');
       const config = { headers: { Authorization: `Bearer ${token}` } };
-      await axios.delete(`http://localhost:5000/api/admin/users/${userId}`, config);
+      await axios.delete(`${API_BASE}/api/admin/users/${userId}`, config);
       setUsers(users.filter(u => u._id !== userId));
     } catch (error) {
       console.error('Error deleting user', error);
@@ -55,10 +63,8 @@ const AdminUsers = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    clearAuthSession();
     navigate('/login');
-    window.location.reload();
   };
 
 
@@ -189,7 +195,7 @@ const AdminUsers = () => {
                         <td style={{ color: '#94a3b8' }}>{new Date(user.createdAt).toLocaleDateString()}</td>
                         <td style={{ textAlign: 'right' }}>
                           {user._id !== currentUser._id ? (
-                            <button 
+                            <button
                               onClick={() => handleDeleteUser(user._id, user.name)}
                               className="dash-btn-secondary"
                               style={{ padding: '6px 12px', fontSize: '12px', color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)', background: 'rgba(239, 68, 68, 0.12)' }}

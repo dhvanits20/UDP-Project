@@ -1,37 +1,57 @@
-# ENDGAME - Full-Stack MERN Gaming Platform
+# ENDGAME - Full-Stack MERN Gaming & Publishing Platform
 
-A comprehensive, production-grade gaming portal and publishing platform built with MongoDB, Express.js, React, and Node.js.
+A comprehensive, production-grade gaming portal and publishing platform built with MongoDB, Express.js, React 19, and Node.js.
 
 ---
 
 ## 🎮 Features & Highlights
 
-- **Multi-Role Dashboards**:
-  - **Super Admin**: System overview metrics, game approvals, user management, review moderation, and instant PDF report generation.
-  - **Game Developer**: Upload games, manage submissions, and view status.
-  - **Player**: Personal profile, high score history, coin wallet, and game reviews.
-- **Embedded Browser Games**:
-  - **Chess**: Fully interactive board with legal move validation and chess engine (`chess.js`).
-  - **Tic-Tac-Toe**: Classic 3-in-a-row game with Local 2-Player and AI Single-Player modes.
-  - **Dynamic Player**: Uploaded HTML5 and iframe game player.
+- **Universal Multi-Format In-Browser Runner**:
+  - **HTML5 Web Games**: Canvas, JavaScript, WebGL, Phaser, and Three.js engines.
+  - **Java Desktop / Applets**: In-browser execution of `.jar` games via CheerpJ 4.2 WebAssembly.
+  - **Python Games**: In-browser execution of `.py` games via Pyodide WebAssembly runtime.
+  - **3D Model & Interactive Showcases**: Renders `.obj` + `.mtl` assets using Three.js with orbit controls, lighting, and wireframe options.
+  - **Anti-Tamper Asset Protection**: Direct access and downloads of raw game archives (`.zip`, `.rar`, `.7z`, `.exe`) under `/uploads` are blocked with `403 Forbidden`. Games run solely within the client player sandbox.
+
+- **Developer Studio & Real-time Notifications**:
+  - Game submission portal supporting multi-format archives, descriptions, and thumbnails.
+  - Instant notification feed with live 4-second polling:
+    - Real-time approval alerts.
+    - Rejection alerts with admin feedback.
+    - Deletion alerts with admin justification.
+
+- **Admin Super Control Center**:
+  - Live telemetry dashboard tracking users, developers, games, and submissions.
+  - **"🎮 Play & Review" Interactive Sandbox**: Admins can run and play submitted games directly within an interactive modal before approving or rejecting.
+  - One-click deletion with reason prompt that notifies the game author immediately.
+  - Automated PDF report generation with `jsPDF` and AutoTable.
+
+- **Cross-Device Password Recovery**:
+  - Automated password reset with secure 1-hour expiration tokens sent via SMTP email.
+  - Discovers local area network (LAN) IPv4 address dynamically to supply both desktop `localhost` and mobile-friendly LAN URLs.
+
 - **Security & RBAC**:
-  - JWT Token-based authentication.
-  - Bcrypt password hashing.
-  - Role-protected routes on both client and server.
+  - Granular role protection (User, Developer, Admin).
+  - JWT authentication and Bcrypt password hashing.
+  - Rate limiting on sensitive endpoints (auth, contact, chat).
+  - Authenticated-only contact inquiry submission.
+
+- **AI Game Recommender Chatbot**:
+  - ENDGAME AI assistant powered by Google Gemini with smart local offline fallback.
+
 - **Instant Dev Environment**:
-  - Automatically falls back to an in-memory MongoDB server if a local MongoDB service is not running.
-  - Seeds sample categories, games, admin accounts, and developer accounts on startup.
+  - Automatic In-Memory MongoDB fallback when no local MongoDB server is detected.
+  - Pre-seeded categories, accounts, and sample games on first launch.
 
 ---
 
 ## 🔑 Default Credentials
 
-- **Admin Account**:
-  - Email: `admin@endgame.com`
-  - Password: `password123`
-- **Developer Account**:
-  - Email: `developer@endgame.com`
-  - Password: `password123`
+| Role | Email | Password | Dashboard URL |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `admin@endgame.com` | `password123` | `/admin/dashboard` |
+| **Developer** | `developer@endgame.com` | `password123` | `/developer/dashboard` |
+| **Player** | Register new or login | (your password) | `/user/dashboard` |
 
 ---
 
@@ -60,21 +80,22 @@ The React frontend starts at `http://localhost:5173`.
 ```
 Multi-Game-WebApp-MERN/
 ├── backend/
-│   ├── config/db.js              # Database connection & in-memory fallback
-│   ├── controllers/              # Request handlers (admin, auth, dev, game, user)
-│   ├── middleware/               # Auth & role verification middleware
-│   ├── models/                   # Schemas (User, Game, Submission, Review, Score)
-│   ├── routes/                   # API routes
-│   ├── utils/seeder.js           # Database seed script
+│   ├── config/db.js              # Database connection & memory fallback
+│   ├── controllers/              # Request handlers (admin, auth, dev, game, user, chat)
+│   ├── middleware/               # Auth, role guards, and rate limiters
+│   ├── models/                   # Schemas (User, Game, Submission, Notification, Score)
+│   ├── routes/                   # Express routes
+│   ├── utils/                    # Game extractor, email dispatcher, seeder
 │   └── server.js                 # Server entry point
 │
 └── frontend/
     ├── src/
-    │   ├── components/           # Reusable UI (Header, Footer, Layout)
+    │   ├── components/           # UI components (Header, Footer, Layout, ChatBot)
     │   ├── pages/
-    │   │   ├── auth/             # Login & Register views
+    │   │   ├── auth/             # Login, Register, ForgotPassword, ResetPassword
     │   │   ├── dashboards/       # Admin, Developer, and Player portals
-    │   │   └── games/            # Chess, Tic-Tac-Toe, and Game Player
+    │   │   └── games/            # Chess, Tic-Tac-Toe, and Universal Player
+    │   ├── utils/                # API helpers & formatters
     │   └── App.jsx               # Application routing
     └── package.json
 ```

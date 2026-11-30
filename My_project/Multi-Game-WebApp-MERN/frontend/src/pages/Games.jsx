@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Layout from '../components/Layout';
 import axios from 'axios';
+import { API_BASE, getGamePlayPath, resolveAssetUrl } from '../utils/gameHelpers';
 
 const Games = () => {
   const [games, setGames] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
-  
+
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const genre = queryParams.get('genre');
@@ -16,8 +18,8 @@ const Games = () => {
     const fetchData = async () => {
       try {
         const [gamesRes, catRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/games'),
-          axios.get('http://localhost:5000/api/games/categories')
+          axios.get(`${API_BASE}/api/games`),
+          axios.get(`${API_BASE}/api/games/categories`)
         ]);
         setGames(gamesRes.data);
         setCategories(catRes.data);
@@ -30,7 +32,16 @@ const Games = () => {
     fetchData();
   }, []);
 
-  const filteredGames = genre ? games.filter(g => g.category_id?.name === genre) : games;
+  const normalizedQuery = searchTerm.trim().toLowerCase();
+  const filteredGames = games.filter((g) => {
+    if (genre && g.category_id?.name !== genre) return false;
+    if (!normalizedQuery) return true;
+    return (
+      g.title?.toLowerCase().includes(normalizedQuery) ||
+      g.description?.toLowerCase().includes(normalizedQuery) ||
+      g.category_id?.name?.toLowerCase().includes(normalizedQuery)
+    );
+  });
 
   return (
     <Layout>
@@ -53,6 +64,40 @@ const Games = () => {
 
       <section className="games-section">
         <div className="container">
+          <div className="row mb-4">
+            <div className="col-xl-9 col-lg-9 col-md-12">
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search games by title, genre, or keyword..."
+                  style={{
+                    flex: 1,
+                    minWidth: '240px',
+                    padding: '12px 18px',
+                    borderRadius: '10px',
+                    background: 'rgba(255,255,255,0.08)',
+                    border: '1px solid rgba(217, 70, 239, 0.35)',
+                    color: '#fff',
+                    fontSize: '14px',
+                    outline: 'none'
+                  }}
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm('')}
+                    className="site-btn"
+                    style={{ padding: '12px 20px', fontSize: '12px' }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="row">
             <div className="col-xl-9 col-lg-9 col-md-12">
               <div className="row">
@@ -67,12 +112,12 @@ const Games = () => {
                             {game.category_id.name}
                           </div>
                         )}
-                        <Link to={game.title === 'Tic Tac Toe' ? '/tictactoe' : game.title === 'Chess' ? '/chess' : `/play/${game._id}`} className="text-decoration-none">
-                          <img src={game.image_url} alt={game.title} style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '8px' }} />
+                        <Link to={getGamePlayPath(game)} className="text-decoration-none">
+                          <img src={resolveAssetUrl(game.image_url)} alt={game.title} style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '8px' }} />
                           <h5 className="mt-3 text-white">{game.title}</h5>
                         </Link>
                         <p className="text-white-50 small mb-2">{game.category_id?.name || 'Uncategorized'}</p>
-                        <Link to={game.title === 'Tic Tac Toe' ? '/tictactoe' : game.title === 'Chess' ? '/chess' : `/play/${game._id}`} className="read-more">
+                        <Link to={getGamePlayPath(game)} className="read-more">
                           Play Now <img src="/assets/img/icons/double-arrow.png" alt="#" />
                         </Link>
                       </div>
@@ -80,12 +125,12 @@ const Games = () => {
                   ))
                 ) : (
                   <div className="col-12 text-white">
-                    <p>No games available at the moment.</p>
+                    <p>No matching games found.</p>
                   </div>
                 )}
               </div>
             </div>
-            
+
             <div className="col-xl-3 col-lg-4 col-md-5 sidebar game-page-sideber">
               <div id="stickySidebar">
                 <div className="widget-item">

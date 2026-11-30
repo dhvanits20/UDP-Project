@@ -23,6 +23,7 @@ const Footer = () => {
         <ul className="main-menu footer-menu">
           <li><Link to="/">Home</Link></li>
           <li><Link to="/games">Games</Link></li>
+          <li><Link to="/leaderboard">Leaderboard</Link></li>
           <li><Link to="/reviews">Reviews</Link></li>
           <li><Link to="/news">News</Link></li>
           <li><Link to="/contact">Contact</Link></li>
@@ -35,7 +36,7 @@ const Footer = () => {
           <a href="#"><i className="fa fa-dribbble"></i></a>
           <a href="#"><i className="fa fa-behance"></i></a>
         </div>
-        <div className="copyright"><a href="#">Colorlib</a> 2018 @ All rights reserved</div>
+        <div className="copyright">© {new Date().getFullYear()} ENDGAME Gaming Platform • All rights reserved</div>
       </div>
     </footer>
   );

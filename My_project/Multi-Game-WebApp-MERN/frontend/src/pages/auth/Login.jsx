@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import axios from 'axios';
+import { API_BASE, saveAuthSession } from '../../utils/gameHelpers';
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', password: '', remember: false });
@@ -23,21 +24,16 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/login', formData);
-      const { token, _id, name, email, role } = response.data;
-      const user = { _id, name, email, role };
+      const response = await axios.post(`${API_BASE}/api/auth/login`, formData);
+      const { token, _id, name, email, role, coins, studio_name } = response.data;
+      const user = { _id, name, email, role, coins: coins || 0, studio_name };
 
-      // Store auth token
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(user));
+      saveAuthSession(token, user);
 
       // Redirect based on role
       if (user.role === 'admin') navigate('/admin/dashboard');
       else if (user.role === 'developer') navigate('/developer/dashboard');
       else navigate('/user/dashboard');
-
-      // We will need a proper AuthContext to refresh header state globally later.
-      window.location.reload();
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid login credentials.');
     } finally {
@@ -88,10 +84,15 @@ const Login = () => {
                       required
                     />
                     {error && (
-                      <span className="text-danger d-block mb-3">
+                      <span className="text-danger d-block mb-2">
                         <strong>{error}</strong>
                       </span>
                     )}
+                    <div className="mt-2 mb-2">
+                      <Link to="/forgot-password" className="text-primary" style={{ fontSize: '0.9rem' }}>
+                        Forgot Password?
+                      </Link>
+                    </div>
                   </div>
                   <div className="col-lg-12">
                     <div className="form-check" style={{ marginBottom: '20px', paddingLeft: 0 }}>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Layout from '../../components/Layout';
+import { API_BASE, getStoredUser } from '../../utils/gameHelpers';
 import './Dashboard.css';
 
 const SubmitGame = () => {
@@ -11,6 +12,7 @@ const SubmitGame = () => {
     category_id: '',
     description: '',
     image_url: '',
+    video_url: '',
     game_file: '',
     developer_name: '',
     developer_email: ''
@@ -24,24 +26,27 @@ const SubmitGame = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Auto-fill logged-in developer info
-    try {
-      const storedUser = localStorage.getItem('user');
-      if (storedUser) {
-        const u = JSON.parse(storedUser);
-        setFormData(prev => ({
-          ...prev,
-          developer_name: u.name || '',
-          developer_email: u.email || ''
-        }));
-      }
-    } catch (e) {
-      console.error(e);
+    const token = localStorage.getItem('token');
+    const u = getStoredUser();
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+    if (u && u.role !== 'developer' && u.role !== 'admin') {
+      navigate('/user/dashboard');
+      return;
+    }
+    if (u) {
+      setFormData(prev => ({
+        ...prev,
+        developer_name: u.name || '',
+        developer_email: u.email || ''
+      }));
     }
 
     const fetchCategories = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/games/categories');
+        const res = await axios.get(`${API_BASE}/api/games/categories`);
         setCategories(res.data);
         if (res.data.length > 0) {
           setFormData(prev => ({ ...prev, category_id: res.data[0]._id }));
@@ -52,7 +57,7 @@ const SubmitGame = () => {
     };
     
     fetchCategories();
-  }, []);
+  }, [navigate]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -65,7 +70,7 @@ const SubmitGame = () => {
     setSuccess(false);
 
     if (!zipFile && !formData.game_file) {
-      setError('Please choose a game ZIP file (.zip, .rar, .7z) or provide a game package URL.');
+      setError('Please choose a game file (.zip, .exe, .py, .jar, .html, etc.) or provide a game URL.');
       setLoading(false);
       return;
     }
@@ -85,6 +90,10 @@ const SubmitGame = () => {
         submitData.append('image_url', formData.image_url || '/assets/img/games/1.jpg');
       }
 
+      if (formData.video_url && formData.video_url.trim()) {
+        submitData.append('video_url', formData.video_url.trim());
+      }
+
       if (zipFile) {
         submitData.append('game_file', zipFile);
       } else if (formData.game_file) {
@@ -98,19 +107,19 @@ const SubmitGame = () => {
         }
       };
       
-      await axios.post('http://localhost:5000/api/developer/submit-game', submitData, config);
+      await axios.post(`${API_BASE}/api/developer/submit-game`, submitData, config);
       setSuccess(true);
       setZipFile(null);
       setCoverImageFile(null);
-      setFormData({
+      setFormData(prev => ({
+        ...prev,
         title: '',
         category_id: categories.length > 0 ? categories[0]._id : '',
         description: '',
         image_url: '',
-        game_file: '',
-        developer_name: '',
-        developer_email: ''
-      });
+        video_url: '',
+        game_file: ''
+      }));
       
       setTimeout(() => {
         navigate('/developer/dashboard');
@@ -278,7 +287,7 @@ const SubmitGame = () => {
                   {/* Game ZIP File Upload */}
                   <div className="game-form-group full-width">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <label>Game File (.zip) <span>*</span></label>
+                      <label>Game File <span>*</span></label>
                       <button 
                         type="button" 
                         onClick={() => {
@@ -337,7 +346,7 @@ const SubmitGame = () => {
                         <input 
                           type="file" 
                           id="gameZipInput" 
-                          accept=".zip,.rar,.7z" 
+                          accept=".zip,.html,.htm,.jar,.py,.obj" 
                           style={{ display: 'none' }} 
                           onChange={(e) => {
                             if (e.target.files && e.target.files[0]) {
@@ -351,10 +360,10 @@ const SubmitGame = () => {
                           </svg>
                         </div>
                         <div style={{ color: '#ffffff', fontWeight: 700, fontSize: '15px' }}>
-                          Choose Game ZIP File or Drag & Drop
+                          Choose Game Package or Drag & Drop
                         </div>
                         <div style={{ color: '#94a3b8', fontSize: '12px', marginTop: '6px' }}>
-                          Supported archives: <strong style={{ color: '#e2e8f0' }}>.ZIP, .RAR, .7Z</strong> (Max 150MB)
+                          Supported: <strong style={{ color: '#e2e8f0' }}>.ZIP (HTML5, Java .jar, Python .py, 3D .obj) or standalone .HTML / .JAR / .PY / .OBJ</strong> (Max 150MB)
                         </div>
                       </div>
                     )}
@@ -362,9 +371,22 @@ const SubmitGame = () => {
                     <div className="game-form-note">
                       <span style={{ fontSize: '16px' }}>💡</span>
                       <span>
-                        <strong>Note:</strong> We support both web games (HTML5/JS) and native desktop games (.exe). If it's a web game, ensure your ZIP contains an <code>index.html</code>.
+                        <strong>Browser Auto-Runner:</strong> Uploaded archives are safely unpacked on the server and configured to run directly in the ENDGAME browser arena — raw .ZIP files are never shared or downloaded by players.
                       </span>
                     </div>
+                  </div>
+
+                  {/* Optional Gameplay Video URL */}
+                  <div className="game-form-group full-width">
+                    <label>Gameplay Trailer Video URL (optional)</label>
+                    <input
+                      type="url"
+                      className="game-form-input"
+                      placeholder="https://youtube.com/watch?v=... or MP4 link"
+                      name="video_url"
+                      value={formData.video_url}
+                      onChange={handleChange}
+                    />
                   </div>
 
                   {/* Description */}

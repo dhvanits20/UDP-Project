@@ -1,40 +1,86 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Review = require('../models/Review');
 const Score = require('../models/Score');
+const Reward = require('../models/Reward');
+const Achievement = require('../models/Achievement');
+const UserAchievement = require('../models/UserAchievement');
+const { isValidEmail } = require('../utils/validators');
+const { syncUserAchievements } = require('../utils/checkAchievements');
 
 // Get User Profile
 const getUserProfile = async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (user) {
+  try {
+    const user = await User.findById(req.user._id).select('-password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
     res.json({
       _id: user._id,
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      coins: user.coins || 0,
+      active_avatar_border: Boolean(user.active_avatar_border),
+      vip_badge: Boolean(user.vip_badge),
+      booster_expires_at: user.booster_expires_at || null,
+      createdAt: user.createdAt
     });
-  } else {
-    res.status(404).json({ message: 'User not found' });
+  } catch (error) {
+    console.error('getUserProfile error:', error);
+    res.status(500).json({ message: 'Server Error' });
   }
 };
 
 // Update User Profile
 const updateUserProfile = async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (user) {
-    user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
-    if (req.body.password) {
-      user.password = req.body.password;
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
     }
+
+    const { name, email, password } = req.body || {};
+
+    if (name !== undefined) {
+      if (!String(name).trim()) {
+        return res.status(400).json({ message: 'Name cannot be empty' });
+      }
+      user.name = String(name).trim();
+    }
+
+    if (email !== undefined) {
+      if (!isValidEmail(email)) {
+        return res.status(400).json({ message: 'Please provide a valid email address' });
+      }
+      const normalizedEmail = String(email).trim().toLowerCase();
+      if (normalizedEmail !== user.email) {
+        const existing = await User.findOne({ email: normalizedEmail, _id: { $ne: user._id } });
+        if (existing) {
+          return res.status(400).json({ message: 'Email is already in use' });
+        }
+        user.email = normalizedEmail;
+      }
+    }
+
+    if (password !== undefined && String(password).length > 0) {
+      if (String(password).length < 6) {
+        return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+      }
+      user.password = String(password);
+    }
+
     const updatedUser = await user.save();
     res.json({
       _id: updatedUser._id,
       name: updatedUser.name,
       email: updatedUser.email,
-      role: updatedUser.role
+      role: updatedUser.role,
+      coins: updatedUser.coins || 0
     });
-  } else {
-    res.status(404).json({ message: 'User not found' });
+  } catch (error) {
+    console.error('updateUserProfile error:', error);
+    res.status(500).json({ message: 'Failed to update profile' });
   }
 };
 
@@ -54,17 +100,29 @@ const getUserDashboard = async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ message: 'User not found. Please log in again.' });
     }
-    const user = await User.findById(req.user._id);
+
+    await syncUserAchievements(req.user._id);
+
+    const [user, scores, reviews, achievements, userAchievements, rewards] = await Promise.all([
+      User.findById(req.user._id).select('-password'),
+      Score.find({ user_id: req.user._id }).populate('game_id', 'title').sort({ createdAt: -1 }),
+      Review.find({ user_id: req.user._id }).populate('game_id', 'title').sort({ createdAt: -1 }),
+      Achievement.find({}).sort({ criteria_value: 1 }),
+      UserAchievement.find({ user_id: req.user._id }).sort({ earned_at: -1 }),
+      Reward.find({ is_active: true }).sort({ cost: 1 })
+    ]);
+
     if (!user) {
       return res.status(401).json({ message: 'User profile not found. Please log in again.' });
     }
-    const scores = await Score.find({ user_id: req.user._id }).populate('game_id', 'title').sort({ createdAt: -1 });
-    const reviews = await Review.find({ user_id: req.user._id }).populate('game_id', 'title').sort({ createdAt: -1 });
     
     res.json({
       user,
       scores: scores || [],
-      reviews: reviews || []
+      reviews: reviews || [],
+      achievements: achievements || [],
+      userAchievements: userAchievements || [],
+      rewards: rewards || []
     });
   } catch (error) {
     console.error('getUserDashboard error:', error);
@@ -72,4 +130,99 @@ const getUserDashboard = async (req, res) => {
   }
 };
 
-module.exports = { getUserProfile, updateUserProfile, getUserReviews, getUserDashboard };
+// Redeem a reward from the Rewards Shop using earned Gamer Coins
+const redeemReward = async (req, res) => {
+  try {
+    const rewardId = req.params.id;
+    if (!mongoose.Types.ObjectId.isValid(rewardId)) {
+      return res.status(404).json({ message: 'Reward not found' });
+    }
+
+    const reward = await Reward.findOne({ _id: rewardId, is_active: true });
+    if (!reward) {
+      return res.status(404).json({ message: 'Reward not found or unavailable' });
+    }
+
+    const existingUser = await User.findById(req.user._id).select('-password');
+    if (!existingUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    if (reward.reward_type === 'avatar_border' && existingUser.active_avatar_border) {
+      return res.status(400).json({ message: 'You already unlocked the Neon Gamer Avatar border!' });
+    }
+    if (reward.reward_type === 'vip_badge' && existingUser.vip_badge) {
+      return res.status(400).json({ message: 'You already own the VIP Player Badge!' });
+    }
+    if ((existingUser.coins || 0) < reward.cost) {
+      return res.status(400).json({ message: `Need ${reward.cost - (existingUser.coins || 0)} more coins to redeem ${reward.title}.` });
+    }
+
+    const filter = { _id: req.user._id, coins: { $gte: reward.cost } };
+    const updateOps = {
+      $inc: { coins: -reward.cost },
+      $push: {
+        purchased_rewards: {
+          reward_id: reward._id,
+          title: reward.title,
+          reward_type: reward.reward_type,
+          purchased_at: new Date()
+        }
+      }
+    };
+
+    if (reward.reward_type === 'avatar_border') {
+      filter.active_avatar_border = { $ne: true };
+      updateOps.$set = { active_avatar_border: true };
+    } else if (reward.reward_type === 'vip_badge') {
+      filter.vip_badge = { $ne: true };
+      updateOps.$set = { vip_badge: true };
+    } else if (reward.reward_type === 'coin_booster') {
+      const baseTime = (existingUser.booster_expires_at && new Date(existingUser.booster_expires_at) > new Date())
+        ? new Date(existingUser.booster_expires_at).getTime()
+        : Date.now();
+      updateOps.$set = { booster_expires_at: new Date(baseTime + 24 * 60 * 60 * 1000) };
+    }
+
+    const updatedUser = await User.findOneAndUpdate(filter, updateOps, { returnDocument: 'after' }).select('-password');
+    if (!updatedUser) {
+      return res.status(400).json({ message: 'Could not redeem reward. Please check your coin balance or ownership.' });
+    }
+
+    res.json({
+      message: `${reward.title} redeemed successfully!`,
+      reward,
+      user: updatedUser
+    });
+  } catch (error) {
+    console.error('redeemReward error:', error);
+    res.status(500).json({ message: 'Failed to redeem reward' });
+  }
+};
+
+// Delete one of the current user's own reviews
+const deleteUserReview = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: 'Review not found' });
+    }
+    const review = await Review.findOne({ _id: req.params.id, user_id: req.user._id });
+    if (!review) {
+      return res.status(404).json({ message: 'Review not found' });
+    }
+    await review.deleteOne();
+    res.json({ message: 'Review deleted successfully' });
+  } catch (error) {
+    console.error('deleteUserReview error:', error);
+    res.status(500).json({ message: 'Failed to delete review' });
+  }
+};
+
+module.exports = {
+  getUserProfile,
+  updateUserProfile,
+  getUserReviews,
+  getUserDashboard,
+  redeemReward,
+  deleteUserReview
+};

@@ -1,31 +1,55 @@
-# 🎮 ENDGAME - Multi-Game Web Platform (MERN Stack)
+# 🎮 ENDGAME - Universal Multi-Game Web Platform (MERN Stack)
 
-Welcome to **ENDGAME**, a full-featured, modern multi-game web gaming and distribution platform built on the **MERN** stack (MongoDB, Express, React, Node.js). 
+Welcome to **ENDGAME**, a full-featured, modern multi-game web gaming and distribution platform built on the **MERN** stack (MongoDB, Express, React 19, Node.js).
 
-The platform supports browser gaming, community game submissions, developer portals, role-based dashboards, and complete administrative control with live telemetry and PDF report generation.
+ENDGAME empowers players to play a diverse library of games directly in their browser, allows game developers to upload, publish, and track their games, and provides administrators with a robust control center featuring live telemetry, interactive sandbox preview, and automated PDF report generation.
 
 ---
 
 ## 🌟 Key Highlights & Features
 
-### 1. 🕹️ Interactive Gaming Hub
-- **Classic Chess**: Full chess engine powered by `chess.js` with smart AI opponent, move history, and responsive UI.
-- **Tic-Tac-Toe**: Classic 3x3 strategy game featuring local 2-Player mode and Single-Player AI difficulty modes.
-- **Dynamic Game Player**: Extensible iframe and HTML5 engine for hosting and playing developer-submitted games.
-- **Game Catalog**: Categorized game library (Strategy, Board Games, Action, Puzzle, etc.) with search and sorting.
+### 1. 🕹️ Universal In-Browser Game Runner
+- **Multi-Format In-Browser Execution**:
+  - **HTML5 / Web Games**: Native support for HTML/JS/Canvas/Phaser/Three.js games.
+  - **Java Desktop / Applet Games**: Runs `.jar` files in-browser via CheerpJ 4.2 WebAssembly.
+  - **Python Games**: Runs `.py` scripts directly in the browser via the Pyodide WebAssembly runtime.
+  - **3D Model & Interactive Showcases**: Renders `.obj` and `.mtl` assets via Three.js with full orbit controls, dynamic lighting, wireframe toggles, and auto-rotation.
+- **Strict Anti-Tamper & Asset Protection**:
+  - Direct downloads of raw archives (`.zip`, `.rar`, `.7z`, `.exe`) from `/uploads` are blocked with `403 Forbidden`.
+  - All games run strictly inside an isolated in-browser player sandbox, preventing unauthorized redistribution of developer intellectual property.
+- **Built-in Classics**:
+  - **Full Chess Engine**: Powered by `chess.js` with AI opponent difficulty, move history, and responsive board.
+  - **Tic-Tac-Toe**: Classic 3x3 strategy with local 2-Player and single-player AI modes.
 
-### 2. 🔐 Role-Based Access Control (RBAC)
-- **Player (User)**: Browse games, play, record personal high scores, earn coins, and submit game reviews.
-- **Developer**: Access the Developer Studio to submit new games, manage game files/assets, and track review status.
-- **Super Admin**: High-level system control center to review submissions, manage users/devs, toggle game visibility, moderate reviews, and export performance reports.
+### 2. 📬 Real-time Developer Notification System
+- **Instant Event Notifications**: Developers receive live notifications when:
+  - An uploaded game submission is **Approved** by an administrator.
+  - An uploaded game is **Rejected** (with the administrator's specific feedback/reason).
+  - An active game is **Deleted** or removed from the catalog by an administrator (with deletion justification).
+- **Live Notification Feed**: Developer dashboard features real-time polling with color-coded severity badges and one-click dismissals.
 
-### 3. 📊 Pro Admin Control Center
-- **System Telemetry**: Real-time stats on total games, registered players, verified developers, pending requests, and revenue.
-- **Catalog Management**: Toggle game status (Active / Inactive), edit game details, and view category distributions.
-- **Developer Request Moderation**: One-click approval or rejection of community-submitted games.
-- **User & Developer Moderation**: Track all registered accounts and role assignments.
-- **Review Moderation**: Clean up inappropriate ratings or flagged comments.
-- **Automated PDF Export**: One-click generation and download of system analytics reports via `jsPDF`.
+### 3. 🔍 Super Admin "Play & Review" Sandbox
+- **Interactive Review Modal**: Admins reviewing community game submissions can click **"🎮 Play & Review"** to run the submission directly in a safe sandbox iframe inside the dashboard.
+- Admins can test gameplay, inspect assets, verify performance, and approve or reject with instant feedback.
+- **Catalog Moderation**: Instant game visibility toggling, deletion with mandatory reason prompts, and category distributions.
+- **PDF Report Generation**: Instant one-click export of system analytics, user growth, and submission summaries via `jsPDF` and AutoTable.
+
+### 4. 🔐 Security, Authentication & Password Recovery
+- **Dual-Device Password Reset**:
+  - Secure time-limited tokens (1 hour) dispatched via SMTP email.
+  - Intelligent local area network (LAN) IPv4 discovery (`os.networkInterfaces()`) generates dual reset links (Direct Desktop `localhost` link + Network IP link for mobile phones/tablets on the same Wi-Fi).
+- **Role-Based Access Control (RBAC)**:
+  - Granular permissions for **Player**, **Developer**, and **Admin** roles.
+  - Protected API routes verified with JSON Web Tokens (JWT) and Bcrypt password encryption.
+- **Authenticated Contact Us**:
+  - Contact submissions require user authentication to eliminate spam, backed by rate limiting.
+
+### 5. 🤖 AI Game Recommender & Chatbot (ENDGAME AI)
+- Floating interactive AI assistant powered by Google Gemini (with smart offline heuristic fallback).
+- Provides personalized game recommendations based on mood, genre, difficulty, and gameplay mechanics.
+
+### 6. 🏆 Gamification & Leaderboards
+- Player coin rewards, high-score leaderboards, and tiered achievements (Novice, Champion, Grandmaster).
 
 ---
 
@@ -47,25 +71,27 @@ When running with the built-in database seeder (including the automatic In-Memor
 UDP-Project/
 ├── Documentation.docx / .pdf             # Project specification documents
 ├── postman/                              # Postman API test collection
+├── run_project.bat                       # One-click startup script for both servers
 └── My_project/
     └── Multi-Game-WebApp-MERN/
         ├── backend/                      # Node.js + Express REST API
         │   ├── config/                   # MongoDB connection & memory fallback
-        │   ├── controllers/              # Business logic (admin, dev, user, auth, games)
-        │   ├── middleware/               # JWT authentication & RBAC guards
-        │   ├── models/                   # Mongoose database schemas
+        │   ├── controllers/              # Request handlers (admin, auth, dev, game, user, chat)
+        │   ├── middleware/               # Auth guards, role guards, and rate limiters
+        │   ├── models/                   # Mongoose models (User, Game, Submission, Notification, etc.)
         │   ├── routes/                   # Express API endpoints
-        │   ├── utils/                    # Data seeder with demo accounts & games
+        │   ├── utils/                    # Game extractor, email dispatcher, seeder
         │   └── server.js                 # Server entry point
         │
-        └── frontend/                     # Modern React (Vite) Application
+        └── frontend/                     # Modern React 19 (Vite) Application
             ├── src/
-            │   ├── components/           # Navbar, Header, Footer, Layout
-            │   ├── pages/                # Home, Games, Reviews, Contact, News
-            │   │   ├── auth/             # Login, Register
+            │   ├── components/           # Navbar, Header, Footer, ChatBot, Newsletter
+            │   ├── pages/                # Home, Games, Reviews, Contact, News, Leaderboard
+            │   │   ├── auth/             # Login, Register, ForgotPassword, ResetPassword
             │   │   ├── dashboards/       # Admin, Developer, Player dashboards
-            │   │   └── games/            # Chess, Tic-Tac-Toe, Dynamic Player
-            │   └── App.jsx               # Router & page declarations
+            │   │   └── games/            # Chess, Tic-Tac-Toe, Universal Game Player
+            │   ├── utils/                # API helpers & formatters
+            │   └── App.jsx               # Router & application setup
             └── package.json
 ```
 
@@ -76,11 +102,23 @@ UDP-Project/
 ### Prerequisites
 - **Node.js** (v18.x or v20+ recommended)
 - **npm** (v9+ or v10+)
-- **MongoDB** (Local MongoDB instance or MongoDB Atlas URI; *an In-Memory MongoDB will automatically launch as a fallback if no local Mongo instance is detected*).
+- **MongoDB** (Local MongoDB instance or MongoDB Atlas; *an In-Memory MongoDB automatically starts as a fallback if no local Mongo instance is detected*).
 
 ---
 
-### 1. Backend Setup
+### Option A: One-Click Startup (Windows)
+
+Simply double-click or run from PowerShell:
+```bat
+.\run_project.bat
+```
+This automatically launches the MongoDB service, starts the Express backend on port `5000`, and starts the Vite frontend on port `5173`.
+
+---
+
+### Option B: Manual Setup
+
+#### 1. Backend Setup
 
 ```bash
 cd "My_project/Multi-Game-WebApp-MERN/backend"
@@ -88,22 +126,32 @@ cd "My_project/Multi-Game-WebApp-MERN/backend"
 # Install dependencies
 npm install
 
-# Start the server
+# (Optional) Configure environment variables
+copy .env.example .env
+
+# Start backend server
 node server.js
 ```
 > The backend runs on `http://localhost:5000`.
 
-#### Environment Configuration (`.env`)
-A `.env` file in `backend/` is pre-configured with:
+#### Environment Configuration (`backend/.env`)
 ```env
 PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/multi_game_db
 JWT_SECRET=supersecretjwtkey_endgame_2026
+
+# Email Dispatcher for Password Reset & Notifications (Optional)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=your_email@gmail.com
+SMTP_PASS=your_gmail_app_password
+
+# Gemini AI (Optional - uses offline fallback if omitted)
+GEMINI_API_KEY=
+CLIENT_URL=http://localhost:5173
 ```
 
----
-
-### 2. Frontend Setup
+#### 2. Frontend Setup
 
 In a new terminal window:
 ```bash
@@ -112,38 +160,45 @@ cd "My_project/Multi-Game-WebApp-MERN/frontend"
 # Install dependencies
 npm install
 
-# Start development server
+# Start Vite development server
 npm run dev
 ```
-> The frontend runs on `http://localhost:5173`.
+> The frontend runs on `http://localhost:5173` (also accessible across LAN via local IP).
 
 ---
 
-## 📡 REST API Summary
+## 📡 REST API Endpoints
 
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register a new user |
-| `POST` | `/api/auth/login` | Public | Authenticate user & retrieve JWT token |
-| `GET` | `/api/games` | Public | List all active games |
-| `GET` | `/api/games/:id` | Public | Retrieve game details |
-| `GET` | `/api/admin/dashboard` | Admin | Get administrative metrics & stats |
-| `GET` | `/api/admin/users` | Admin | List all registered users |
-| `GET` | `/api/admin/submissions` | Admin | List pending developer game submissions |
-| `POST`| `/api/admin/submissions/:id/approve` | Admin | Approve a developer game submission |
-| `GET` | `/api/admin/reviews` | Admin | Moderate user reviews |
-| `DELETE` | `/api/admin/reviews/:id` | Admin | Delete an inappropriate review |
-| `GET` | `/api/developer/dashboard` | Developer | Retrieve developer dashboard & game submissions |
-| `POST`| `/api/developer/submit` | Developer | Submit a new game for review |
-| `GET` | `/api/users/profile` | Authenticated | Retrieve personal user profile & scores |
+| Category | Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **Auth** | `POST` | `/api/auth/register` | Public | Register player or developer account |
+| **Auth** | `POST` | `/api/auth/login` | Public | Authenticate user & retrieve JWT token |
+| **Auth** | `POST` | `/api/auth/forgot-password` | Public | Generate token and dispatch reset email |
+| **Auth** | `POST` | `/api/auth/reset-password` | Public | Validate token and set new password |
+| **Games** | `GET` | `/api/games` | Public | List all active catalog games |
+| **Games** | `GET` | `/api/games/:id` | Public | Get game metadata & secure run URL |
+| **Games** | `POST` | `/api/games/:id/rate` | User | Submit rating and feedback |
+| **Developer**| `GET` | `/api/developer/dashboard` | Developer | View submissions, metrics & live notifications |
+| **Developer**| `POST` | `/api/developer/submit` | Developer | Upload and submit new game archive |
+| **Developer**| `PATCH`| `/api/developer/notifications/:id/read` | Developer | Mark notification as read |
+| **Admin** | `GET` | `/api/admin/dashboard` | Admin | High-level system statistics & metrics |
+| **Admin** | `GET` | `/api/admin/submissions` | Admin | List pending developer game submissions |
+| **Admin** | `POST`| `/api/admin/submissions/:id/prepare` | Admin | Generate sandbox preview for interactive testing |
+| **Admin** | `POST`| `/api/admin/submissions/:id/approve` | Admin | Approve game submission & notify developer |
+| **Admin** | `POST`| `/api/admin/submissions/:id/reject` | Admin | Reject submission with feedback & notify developer |
+| **Admin** | `DELETE`| `/api/admin/games/:id` | Admin | Delete game with reason & notify developer |
+| **Admin** | `GET` | `/api/admin/reviews` | Admin | View user reviews |
+| **Admin** | `DELETE`| `/api/admin/reviews/:id` | Admin | Moderate/delete inappropriate review |
+| **Chat** | `POST` | `/api/chat` | Public | Query AI Game Recommender Chatbot |
+| **Contact** | `POST` | `/api/contact` | User | Send verified contact message |
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Technology Stack
 
-- **Client**: React 19, Vite, React Router 7, Axios, jsPDF, AutoTable, Chess.js.
-- **Server**: Node.js, Express 5, Mongoose 9, JSON Web Tokens (JWT), Bcrypt.js, CORS.
-- **Database**: MongoDB / MongoMemoryServer (development fallback).
+- **Frontend**: React 19, Vite, React Router 7, Axios, jsPDF, AutoTable, Chess.js, Three.js, Pyodide, CheerpJ.
+- **Backend**: Node.js, Express 5, Mongoose 9, Multer, Adm-Zip, Nodemailer, JSON Web Tokens (JWT), Bcrypt.js, CORS.
+- **Database**: MongoDB / MongoMemoryServer (automatic development fallback).
 
 ---
 

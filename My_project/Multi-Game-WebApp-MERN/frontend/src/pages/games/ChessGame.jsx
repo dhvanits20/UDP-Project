@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Chess } from 'chess.js';
 import axios from 'axios';
 import Layout from '../../components/Layout';
+import GameReviewsSection from '../../components/GameReviewsSection';
 import { useGameLimit } from '../../hooks/useGameLimit';
+import { API_BASE } from '../../utils/gameHelpers';
 import './ChessGame.css';
 
 const PIECE_SYMBOLS = {
@@ -11,30 +13,109 @@ const PIECE_SYMBOLS = {
   b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
 };
 
+const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
+const evaluateBoard = (chess, aiColor) => {
+  if (chess.isCheckmate()) {
+    return chess.turn() === aiColor ? -100000 : 100000;
+  }
+  if (chess.isDraw() || chess.isStalemate() || chess.isThreefoldRepetition()) {
+    return 0;
+  }
+  let score = 0;
+  for (const row of chess.board()) {
+    for (const piece of row) {
+      if (!piece) continue;
+      const val = PIECE_VALUES[piece.type] || 0;
+      score += piece.color === aiColor ? val : -val;
+    }
+  }
+  return score;
+};
+
+const pickAiMove = (chess, difficultyLevel) => {
+  const verboseMoves = chess.moves({ verbose: true });
+  if (verboseMoves.length === 0) return null;
+  if (difficultyLevel <= 1) {
+    return verboseMoves[Math.floor(Math.random() * verboseMoves.length)];
+  }
+
+  const aiColor = chess.turn();
+  let bestScore = -Infinity;
+  let bestMoves = [];
+
+  for (const move of verboseMoves) {
+    chess.move(move);
+    let score = evaluateBoard(chess, aiColor);
+
+    // At hard level (3), avoid giving away high-value replies on the next ply
+    if (difficultyLevel >= 3 && !chess.isGameOver()) {
+      const oppMoves = chess.moves({ verbose: true });
+      let worstReply = Infinity;
+      for (const reply of oppMoves.slice(0, 20)) {
+        chess.move(reply);
+        const replyScore = evaluateBoard(chess, aiColor);
+        if (replyScore < worstReply) worstReply = replyScore;
+        chess.undo();
+      }
+      if (worstReply !== Infinity) score = worstReply;
+    }
+
+    chess.undo();
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestMoves = [move];
+    } else if (score === bestScore) {
+      bestMoves.push(move);
+    }
+  }
+
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+};
+
 const ChessGame = () => {
-  const [game, setGame] = useState(new Chess());
+  const [game, setGame] = useState(() => new Chess());
   const [gameMode, setGameMode] = useState(null); // 'pvp' | 'pvc'
   const [playerColor, setPlayerColor] = useState('w');
   const [difficulty, setDifficulty] = useState(2);
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [legalMoves, setLegalMoves] = useState([]);
-  const [boardHistory, setBoardHistory] = useState([]);
-  const [board, setBoard] = useState(game.board());
   const [status, setStatus] = useState("Loading...");
   const [gameOver, setGameOver] = useState(false);
   const [winReason, setWinReason] = useState("");
   const [winnerTitle, setWinnerTitle] = useState("");
   const [showPromoModal, setShowPromoModal] = useState(false);
   const [pendingPromotion, setPendingPromotion] = useState(null);
+  const [gameId, setGameId] = useState(null);
   const { checkLimitAndIncrement } = useGameLimit();
   const hasScoredRef = useRef(false);
+  const cpuTimerRef = useRef(null);
 
-  const recordScore = async (points) => {
+  useEffect(() => {
+    axios.get(`${API_BASE}/api/games`)
+      .then((res) => {
+        const match = (res.data || []).find((g) => g.title?.toLowerCase() === 'chess');
+        if (match) setGameId(match._id);
+      })
+      .catch(() => {});
+  }, []);
+
+  const clearCpuTimer = useCallback(() => {
+    if (cpuTimerRef.current) {
+      clearTimeout(cpuTimerRef.current);
+      cpuTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearCpuTimer(), [clearCpuTimer]);
+
+  const recordScore = useCallback(async (points) => {
     const token = localStorage.getItem('token');
     if (!token || points <= 0 || hasScoredRef.current) return;
     hasScoredRef.current = true;
     try {
-      await axios.post('http://localhost:5000/api/scores', {
+      await axios.post(`${API_BASE}/api/scores`, {
         game_title: 'Chess',
         score: points
       }, {
@@ -43,58 +124,57 @@ const ChessGame = () => {
     } catch (err) {
       console.warn('Could not record chess score:', err.message);
     }
-  };
+  }, []);
+
+  const computerMove = useCallback((currentGame, level = difficulty) => {
+    if (currentGame.isGameOver()) return;
+    const newGame = new Chess(currentGame.fen());
+    const move = pickAiMove(newGame, level);
+    if (!move) return;
+    newGame.move(move);
+    setGame(newGame);
+  }, [difficulty]);
 
   useEffect(() => {
-    updateStatus();
-    setBoard(game.board());
-  }, [game]);
-
-  const startGame = (mode) => {
-    if (!checkLimitAndIncrement()) return;
-
-    hasScoredRef.current = false;
-    setGameMode(mode);
-    const newGame = new Chess();
-    setGame(newGame);
-    setBoard(newGame.board());
-    setBoardHistory([]);
-    setSelectedSquare(null);
-    setLegalMoves([]);
-    setGameOver(false);
-    updateStatus(newGame);
-    
-    if (mode === 'pvc' && playerColor === 'b') {
-      setTimeout(() => computerMove(newGame), 500);
-    }
-  };
-
-  const updateStatus = (currentGame = game) => {
-    if (currentGame.isCheckmate()) {
-      const winner = currentGame.turn() === 'w' ? 'Black' : 'White';
+    if (game.isCheckmate()) {
+      const winner = game.turn() === 'w' ? 'Black' : 'White';
       setWinnerTitle(`${winner} Wins!`);
       setWinReason('Checkmate');
       setGameOver(true);
       setStatus(`Checkmate! ${winner} wins! 🎉`);
 
       const userColorName = playerColor === 'w' ? 'White' : 'Black';
-      let earnedPoints = 0;
-      if (gameMode === 'pvc') {
-        earnedPoints = winner === userColorName ? 250 : 0;
-      } else {
-        earnedPoints = 150;
-      }
+      const earnedPoints = gameMode === 'pvc'
+        ? (winner === userColorName ? 250 : 0)
+        : 150;
       if (earnedPoints > 0) {
         recordScore(earnedPoints);
       }
-    } else if (currentGame.isDraw() || currentGame.isStalemate() || currentGame.isThreefoldRepetition()) {
+    } else if (game.isDraw() || game.isStalemate() || game.isThreefoldRepetition()) {
       setWinnerTitle('Draw!');
       setWinReason('Draw');
       setGameOver(true);
       setStatus('Game Over - Draw');
       recordScore(50);
     } else {
-      setStatus(`${currentGame.turn() === 'w' ? 'White' : 'Black'}'s Turn${currentGame.isCheck() ? ' (In Check!)' : ''}`);
+      setGameOver(false);
+      setStatus(`${game.turn() === 'w' ? 'White' : 'Black'}'s Turn${game.isCheck() ? ' (In Check!)' : ''}`);
+    }
+  }, [game, gameMode, playerColor, recordScore]);
+
+  const startGame = (mode, side = playerColor) => {
+    if (!checkLimitAndIncrement()) return;
+    clearCpuTimer();
+    hasScoredRef.current = false;
+    setGameMode(mode);
+    const newGame = new Chess();
+    setGame(newGame);
+    setSelectedSquare(null);
+    setLegalMoves([]);
+    setGameOver(false);
+
+    if (mode === 'pvc' && side === 'b') {
+      cpuTimerRef.current = setTimeout(() => computerMove(newGame, difficulty), 500);
     }
   };
 
@@ -147,7 +227,8 @@ const ChessGame = () => {
         setLegalMoves([]);
         
         if (gameMode === 'pvc' && !newGame.isGameOver()) {
-          setTimeout(() => computerMove(newGame), 500);
+          clearCpuTimer();
+          cpuTimerRef.current = setTimeout(() => computerMove(newGame, difficulty), 500);
         }
       }
     } catch (e) {
@@ -155,24 +236,16 @@ const ChessGame = () => {
     }
   };
 
-  const computerMove = (currentGame) => {
-    if (currentGame.isGameOver()) return;
-    
-    const moves = currentGame.moves();
-    if (moves.length === 0) return;
-    
-    const move = moves[Math.floor(Math.random() * moves.length)];
-    const newGame = new Chess(currentGame.fen());
-    newGame.move(move);
-    setGame(newGame);
-  };
-
   const handlePromotion = (piece) => {
+    if (!pendingPromotion) return;
+    const { from, to } = pendingPromotion;
     setShowPromoModal(false);
-    applyMove(pendingPromotion.from, pendingPromotion.to, piece);
+    setPendingPromotion(null);
+    applyMove(from, to, piece);
   };
 
   const backToMenu = () => {
+    clearCpuTimer();
     setGameMode(null);
     setGameOver(false);
   };
@@ -273,9 +346,29 @@ const ChessGame = () => {
                           <div className="toggles d-flex flex-wrap justify-content-center gap-3 p-3 bg-dark rounded border border-secondary shadow-sm">
                             <div className="d-flex align-items-center gap-2">
                               <span className="text-white-50 small">Play As:</span>
-                              <select className="custom-select custom-select-sm bg-dark text-white border-secondary" value={playerColor} onChange={(e) => setPlayerColor(e.target.value)}>
+                              <select
+                                className="custom-select custom-select-sm bg-dark text-white border-secondary"
+                                value={playerColor}
+                                onChange={(e) => {
+                                  const nextColor = e.target.value;
+                                  setPlayerColor(nextColor);
+                                  startGame('pvc', nextColor);
+                                }}
+                              >
                                 <option value="w">White</option>
                                 <option value="b">Black</option>
+                              </select>
+                            </div>
+                            <div className="d-flex align-items-center gap-2">
+                              <span className="text-white-50 small">AI Difficulty:</span>
+                              <select
+                                className="custom-select custom-select-sm bg-dark text-white border-secondary"
+                                value={difficulty}
+                                onChange={(e) => setDifficulty(Number(e.target.value))}
+                              >
+                                <option value={1}>Casual</option>
+                                <option value={2}>Tactical</option>
+                                <option value={3}>Smart</option>
                               </select>
                             </div>
                           </div>
@@ -285,6 +378,8 @@ const ChessGame = () => {
                   )}
                 </div>
               </div>
+
+              <GameReviewsSection gameId={gameId} gameTitle="Chess" />
             </div>
             
             {/* Sidebar with Ratings - same as original */}
@@ -328,7 +423,17 @@ const ChessGame = () => {
                 </div>
               </div>
               <div className="modal-footer border-0 justify-content-center">
-                <button type="button" className="site-btn" style={{ background: '#6c757d' }} onClick={() => setShowPromoModal(false)}>Cancel</button>
+                <button
+                  type="button"
+                  className="site-btn"
+                  style={{ background: '#6c757d' }}
+                  onClick={() => {
+                    setShowPromoModal(false);
+                    setPendingPromotion(null);
+                  }}
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           </div>

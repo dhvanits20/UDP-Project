@@ -7,6 +7,7 @@ import ChessGame from './pages/games/ChessGame';
 import PlayGame from './pages/games/PlayGame';
 import Reviews from './pages/Reviews';
 import News from './pages/News';
+import Leaderboard from './pages/Leaderboard';
 import Contact from './pages/Contact';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
@@ -19,6 +20,8 @@ import AdminGames from './pages/dashboards/AdminGames';
 import AdminRequests from './pages/dashboards/AdminRequests';
 import AdminUsers from './pages/dashboards/AdminUsers';
 import AdminReviews from './pages/dashboards/AdminReviews';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
 
 function App() {
   return (
@@ -30,10 +33,13 @@ function App() {
         <Route path="/chess" element={<ChessGame />} />
         <Route path="/play/:id" element={<PlayGame />} />
         <Route path="/reviews" element={<Reviews />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/news" element={<News />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route path="/developer/register" element={<DeveloperRegister />} />
         <Route path="/user/dashboard" element={<UserDashboard />} />
         

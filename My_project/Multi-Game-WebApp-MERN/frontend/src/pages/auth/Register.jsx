@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import axios from 'axios';
+import { API_BASE, saveAuthSession } from '../../utils/gameHelpers';
 
 const Register = () => {
-  const [formData, setFormData] = useState({ 
-    name: '', 
-    email: '', 
-    password: '', 
-    password_confirmation: '' 
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    password_confirmation: ''
   });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -36,20 +37,18 @@ const Register = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/register', {
+      const response = await axios.post(`${API_BASE}/api/auth/register`, {
         name: formData.name.trim(),
         email: formData.email.trim().toLowerCase(),
         password: formData.password
       });
-      
-      const { token, _id, name, email, role } = response.data;
-      const user = { _id, name, email, role };
-      
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(user));
+
+      const { token, _id, name, email, role, coins } = response.data;
+      const user = { _id, name, email, role, coins: coins || 0 };
+
+      saveAuthSession(token, user);
 
       navigate('/user/dashboard');
-      window.location.reload(); 
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed.');
     } finally {
@@ -79,57 +78,57 @@ const Register = () => {
               </div>
               <form className="contact-form" onSubmit={handleSubmit} style={{ margin: 0 }}>
                 <div>
-                  <input 
-                    type="text" 
-                    placeholder="Name" 
-                    name="name" 
-                    value={formData.name} 
-                    onChange={handleChange} 
-                    required 
-                    autoFocus 
+                  <input
+                    type="text"
+                    placeholder="Name"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    autoFocus
                   />
                 </div>
 
                 <div>
-                  <input 
-                    type="email" 
-                    placeholder="Email" 
-                    name="email" 
-                    value={formData.email} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="email"
+                    placeholder="Email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
                   />
                 </div>
 
                 <div>
-                  <input 
-                    type="password" 
-                    placeholder="Password" 
-                    name="password" 
-                    value={formData.password} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="password"
+                    placeholder="Password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
                   />
                 </div>
 
                 <div>
-                  <input 
-                    type="password" 
-                    placeholder="Confirm Password" 
-                    name="password_confirmation" 
-                    value={formData.password_confirmation} 
-                    onChange={handleChange} 
-                    required 
+                  <input
+                    type="password"
+                    placeholder="Confirm Password"
+                    name="password_confirmation"
+                    value={formData.password_confirmation}
+                    onChange={handleChange}
+                    required
                   />
                   {error && (
-                    <div style={{ 
-                      padding: '10px 16px', 
-                      borderRadius: '8px', 
-                      background: 'rgba(239, 68, 68, 0.15)', 
-                      border: '1px solid rgba(239, 68, 68, 0.4)', 
-                      color: '#fca5a5', 
-                      fontSize: '13px', 
-                      marginBottom: '20px' 
+                    <div style={{
+                      padding: '10px 16px',
+                      borderRadius: '8px',
+                      background: 'rgba(239, 68, 68, 0.15)',
+                      border: '1px solid rgba(239, 68, 68, 0.4)',
+                      color: '#fca5a5',
+                      fontSize: '13px',
+                      marginBottom: '20px'
                     }}>
                       ⚠️ {error}
                     </div>
@@ -261,17 +260,17 @@ const Register = () => {
                   border: '1px solid rgba(217, 70, 239, 0.4)',
                   textAlign: 'center'
                 }}>
-                  <Link 
-                    to="/developer/register" 
-                    style={{ 
+                  <Link
+                    to="/developer/register"
+                    style={{
                       display: 'block',
                       width: '100%',
-                      padding: '14px 20px', 
-                      borderRadius: '10px', 
-                      background: 'linear-gradient(135deg, #b01ba5 0%, #771680 100%)', 
-                      color: '#fff', 
-                      fontSize: '14px', 
-                      fontWeight: 800, 
+                      padding: '14px 20px',
+                      borderRadius: '10px',
+                      background: 'linear-gradient(135deg, #b01ba5 0%, #771680 100%)',
+                      color: '#fff',
+                      fontSize: '14px',
+                      fontWeight: 800,
                       textDecoration: 'none',
                       boxShadow: '0 6px 20px rgba(176, 27, 165, 0.5)',
                       letterSpacing: '0.5px'

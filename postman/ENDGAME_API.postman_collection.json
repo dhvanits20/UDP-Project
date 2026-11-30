@@ -150,6 +150,40 @@
               "path": ["api", "games", "reviews", "all"]
             }
           }
+        },
+        {
+          "name": "Get Platform News",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/games/news",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "games", "news"]
+            }
+          }
+        },
+        {
+          "name": "Get Platform Highlights",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/games/highlights",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "games", "highlights"]
+            }
+          }
+        },
+        {
+          "name": "Get Global Leaderboard",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/scores/top?limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "scores", "top"],
+              "query": [{ "key": "limit", "value": "25" }]
+            }
+          }
         }
       ]
     },
@@ -211,6 +245,44 @@
               "path": ["api", "admin", "reviews"]
             }
           }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Puzzle\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "categories"]
+            }
+          }
+        },
+        {
+          "name": "Publish News Post",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Weekend Tournament Live\",\n  \"category\": \"Community\",\n  \"content\": \"Join the Chess & Tic-Tac-Toe leaderboard challenge this weekend!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/news",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "news"]
+            }
+          }
         }
       ]
     },
@@ -247,6 +319,38 @@
               "raw": "{{baseUrl}}/api/users/profile",
               "host": ["{{baseUrl}}"],
               "path": ["api", "users", "profile"]
+            }
+          }
+        },
+        {
+          "name": "Get Player Dashboard (Scores, Achievements, Rewards)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/dashboard",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "dashboard"]
+            }
+          }
+        },
+        {
+          "name": "Subscribe to Newsletter",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"player_test@endgame.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/contact/newsletter",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "contact", "newsletter"]
             }
           }
         }

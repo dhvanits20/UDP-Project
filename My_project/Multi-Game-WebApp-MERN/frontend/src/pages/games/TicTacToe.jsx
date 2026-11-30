@@ -1,9 +1,40 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import Layout from '../../components/Layout';
+import GameReviewsSection from '../../components/GameReviewsSection';
 import { useGameLimit } from '../../hooks/useGameLimit';
+import { API_BASE } from '../../utils/gameHelpers';
 import './TicTacToe.css';
+
+const WINNING_COMBINATIONS = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+  [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+  [0, 4, 8], [2, 4, 6]              // Diagonals
+];
+
+const checkWinner = (currentBoard) => {
+  for (const combo of WINNING_COMBINATIONS) {
+    if (
+      currentBoard[combo[0]] !== '' &&
+      currentBoard[combo[0]] === currentBoard[combo[1]] &&
+      currentBoard[combo[1]] === currentBoard[combo[2]]
+    ) {
+      return { winner: currentBoard[combo[0]], line: combo };
+    }
+  }
+  return null;
+};
+
+const findWinningMove = (player, currentBoard) => {
+  for (const combo of WINNING_COMBINATIONS) {
+    const values = combo.map((i) => currentBoard[i]);
+    if (values.filter((v) => v === player).length === 2 && values.includes('')) {
+      return combo[values.indexOf('')];
+    }
+  }
+  return null;
+};
 
 const TicTacToe = () => {
   const [board, setBoard] = useState(Array(9).fill(''));
@@ -16,13 +47,33 @@ const TicTacToe = () => {
   const [winningLine, setWinningLine] = useState([]);
   const [modalMessage, setModalMessage] = useState('');
   const [showModal, setShowModal] = useState(false);
+  const [gameId, setGameId] = useState(null);
   const { checkLimitAndIncrement } = useGameLimit();
+  const modalTimerRef = useRef(null);
 
-  const recordScore = async (points) => {
+  useEffect(() => {
+    axios.get(`${API_BASE}/api/games`)
+      .then((res) => {
+        const match = (res.data || []).find((g) => g.title?.toLowerCase() === 'tic tac toe');
+        if (match) setGameId(match._id);
+      })
+      .catch(() => {});
+  }, []);
+
+  const clearModalTimer = useCallback(() => {
+    if (modalTimerRef.current) {
+      clearTimeout(modalTimerRef.current);
+      modalTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearModalTimer(), [clearModalTimer]);
+
+  const recordScore = useCallback(async (points) => {
     const token = localStorage.getItem('token');
     if (!token || points <= 0) return;
     try {
-      await axios.post('http://localhost:5000/api/scores', {
+      await axios.post(`${API_BASE}/api/scores`, {
         game_title: 'Tic Tac Toe',
         score: points
       }, {
@@ -31,33 +82,14 @@ const TicTacToe = () => {
     } catch (err) {
       console.warn('Could not record score:', err.message);
     }
-  };
-
-  const winningCombinations = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
-    [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
-    [0, 4, 8], [2, 4, 6]              // Diagonals
-  ];
+  }, []);
 
   const startGame = (mode) => {
     setGameMode(mode);
     resetGameLocal();
   };
 
-  const checkWinner = (currentBoard) => {
-    for (let combo of winningCombinations) {
-      if (
-        currentBoard[combo[0]] !== '' &&
-        currentBoard[combo[0]] === currentBoard[combo[1]] &&
-        currentBoard[combo[1]] === currentBoard[combo[2]]
-      ) {
-        return { winner: currentBoard[combo[0]], line: combo };
-      }
-    }
-    return null;
-  };
-
-  const makeMove = (index) => {
+  const makeMove = useCallback((index) => {
     if (!gameActive || board[index] !== '' || winner) return;
 
     const newBoard = [...board];
@@ -65,32 +97,30 @@ const TicTacToe = () => {
     setBoard(newBoard);
 
     const winResult = checkWinner(newBoard);
-    
+
     if (winResult) {
       setWinner(winResult.winner);
       setWinningLine(winResult.line);
       setGameActive(false);
 
-      let earnedPoints = 0;
-      if (gameMode === 'pvc') {
-        earnedPoints = winResult.winner === 'X' ? 100 : 0;
-      } else {
-        earnedPoints = 75;
-      }
+      const earnedPoints = gameMode === 'pvc'
+        ? (winResult.winner === 'X' ? 100 : 0)
+        : 75;
 
       if (earnedPoints > 0) {
         recordScore(earnedPoints);
       }
 
-      setTimeout(() => {
+      clearModalTimer();
+      modalTimerRef.current = setTimeout(() => {
         setModalMessage(
           earnedPoints > 0
             ? `Player ${winResult.winner} Wins! 🎉 (+${earnedPoints} XP & ${Math.floor(earnedPoints / 10)} Coins)`
             : `Computer Wins! Better luck next round! 🤖`
         );
         setShowModal(true);
-        if (winResult.winner === 'X') setScoreX(prev => prev + 1);
-        else setScoreO(prev => prev + 1);
+        if (winResult.winner === 'X') setScoreX((prev) => prev + 1);
+        else setScoreO((prev) => prev + 1);
       }, 500);
       return;
     }
@@ -99,61 +129,49 @@ const TicTacToe = () => {
       setGameActive(false);
       const drawPoints = 25;
       recordScore(drawPoints);
-      setTimeout(() => {
+      clearModalTimer();
+      modalTimerRef.current = setTimeout(() => {
         setModalMessage(`It's a Draw! 🤝 (+${drawPoints} XP & 2 Coins)`);
         setShowModal(true);
       }, 500);
       return;
     }
 
-    const nextPlayer = currentPlayer === 'X' ? 'O' : 'X';
-    setCurrentPlayer(nextPlayer);
+    setCurrentPlayer(currentPlayer === 'X' ? 'O' : 'X');
+  }, [board, clearModalTimer, currentPlayer, gameActive, gameMode, recordScore, winner]);
+
+  const handleCellClick = (index) => {
+    if (gameMode === 'pvc' && currentPlayer === 'O') return;
+    makeMove(index);
   };
 
   useEffect(() => {
     if (gameActive && gameMode === 'pvc' && currentPlayer === 'O') {
       const timer = setTimeout(() => {
-        computerMove();
+        let move = findWinningMove('O', board);
+        if (move === null) move = findWinningMove('X', board);
+        if (move === null && board[4] === '') move = 4;
+        if (move === null) {
+          const availableCorners = [0, 2, 6, 8].filter((i) => board[i] === '');
+          if (availableCorners.length > 0) {
+            move = availableCorners[Math.floor(Math.random() * availableCorners.length)];
+          }
+        }
+        if (move === null) {
+          const available = board.map((cell, idx) => (cell === '' ? idx : null)).filter((idx) => idx !== null);
+          if (available.length > 0) {
+            move = available[Math.floor(Math.random() * available.length)];
+          }
+        }
+        if (move !== null) makeMove(move);
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [currentPlayer, gameActive, gameMode]);
-
-  const findWinningMove = (player, currentBoard) => {
-    for (let combo of winningCombinations) {
-      const values = combo.map(i => currentBoard[i]);
-      if (values.filter(v => v === player).length === 2 && values.includes('')) {
-        return combo[values.indexOf('')];
-      }
-    }
-    return null;
-  };
-
-  const computerMove = () => {
-    let move = findWinningMove('O', board);
-    if (move !== null) { makeMove(move); return; }
-    
-    move = findWinningMove('X', board);
-    if (move !== null) { makeMove(move); return; }
-
-    if (board[4] === '') { makeMove(4); return; }
-
-    const corners = [0, 2, 6, 8];
-    const availableCorners = corners.filter(i => board[i] === '');
-    if (availableCorners.length > 0) {
-      makeMove(availableCorners[Math.floor(Math.random() * availableCorners.length)]);
-      return;
-    }
-
-    const available = board.map((cell, idx) => cell === '' ? idx : null).filter(idx => idx !== null);
-    if (available.length > 0) {
-      makeMove(available[Math.floor(Math.random() * available.length)]);
-    }
-  };
+  }, [board, currentPlayer, gameActive, gameMode, makeMove]);
 
   const resetGameLocal = () => {
     if (!checkLimitAndIncrement()) return;
-
+    clearModalTimer();
     setBoard(Array(9).fill(''));
     setCurrentPlayer('X');
     setGameActive(true);
@@ -163,6 +181,7 @@ const TicTacToe = () => {
   };
 
   const backToMenu = () => {
+    clearModalTimer();
     setGameMode(null);
     setGameActive(false);
     setShowModal(false);
@@ -187,10 +206,10 @@ const TicTacToe = () => {
             <div className="col-xl-9 col-lg-8 col-md-7 game-single-content">
               <div className="gs-meta">Dynamic / in <a href="#">Offline Games</a></div>
               <h2 className="gs-title">Tic Tac Toe</h2>
-              
+
               <div className="tic-tac-toe-container mt-5">
                 <div className="game-card">
-                  
+
                   {!gameMode ? (
                     <div className="mode-selection" id="modeSelection">
                       <h2 className="text-white mb-4 text-center">Choose Game Mode</h2>
@@ -211,11 +230,11 @@ const TicTacToe = () => {
                           <div className="score-value h2 text-danger">{scoreO}</div>
                         </div>
                       </div>
-                      
+
                       <div className={`current-turn text-center h4 mb-4 p-2 rounded text-white ${currentPlayer === 'X' ? 'bg-primary' : 'bg-danger'}`}>
                         Player {currentPlayer}'s Turn
                       </div>
-                      
+
                       <div className="board">
                         {[0, 1, 2].map(row => (
                           <div className="row no-gutters" key={`row-${row}`}>
@@ -225,10 +244,10 @@ const TicTacToe = () => {
                               const cellValue = board[index];
                               return (
                                 <div className="col-4 p-1" key={index}>
-                                  <button 
+                                  <button
                                     className={`cell-btn ${cellValue.toLowerCase()} ${isWinnerCell ? 'winner' : ''}`}
-                                    onClick={() => makeMove(index)}
-                                    disabled={!gameActive || cellValue !== ''}
+                                    onClick={() => handleCellClick(index)}
+                                    disabled={!gameActive || cellValue !== '' || (gameMode === 'pvc' && currentPlayer === 'O')}
                                   >
                                     {cellValue}
                                   </button>
@@ -248,8 +267,10 @@ const TicTacToe = () => {
 
                 </div>
               </div>
+
+              <GameReviewsSection gameId={gameId} gameTitle="Tic Tac Toe" />
             </div>
-            
+
             <div className="col-xl-3 col-lg-4 col-md-5 sidebar game-page-sideber">
               <div id="stickySidebar">
                 <div className="widget-item">

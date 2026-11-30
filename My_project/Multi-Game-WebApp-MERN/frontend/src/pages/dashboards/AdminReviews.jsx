@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE, clearAuthSession, getStoredUser } from '../../utils/gameHelpers';
 import './Dashboard.css';
 
 const AdminReviews = () => {
@@ -8,38 +9,45 @@ const AdminReviews = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchReviews();
-  }, [navigate]);
-
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     const token = localStorage.getItem('token');
+    const storedUser = getStoredUser();
     if (!token) {
       navigate('/login');
       return;
     }
-    
+    if (storedUser && storedUser.role !== 'admin') {
+      navigate(storedUser.role === 'developer' ? '/developer/dashboard' : '/user/dashboard');
+      return;
+    }
+
     try {
       const config = { headers: { Authorization: `Bearer ${token}` } };
-      const response = await axios.get('http://localhost:5000/api/admin/reviews', config);
+      const response = await axios.get(`${API_BASE}/api/admin/reviews`, config);
       setReviews(response.data);
     } catch (error) {
       console.error('Error fetching reviews', error);
       if (error.response?.status === 401) {
-        localStorage.removeItem('token');
+        clearAuthSession();
         navigate('/login');
+      } else if (error.response?.status === 403) {
+        navigate('/user/dashboard');
       }
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    fetchReviews();
+  }, [fetchReviews]);
 
   const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this review?")) {
       try {
         const token = localStorage.getItem('token');
         const config = { headers: { Authorization: `Bearer ${token}` } };
-        await axios.delete(`http://localhost:5000/api/admin/reviews/${id}`, config);
+        await axios.delete(`${API_BASE}/api/admin/reviews/${id}`, config);
         fetchReviews();
       } catch (error) {
         console.error('Error deleting review', error);
@@ -48,10 +56,8 @@ const AdminReviews = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    clearAuthSession();
     navigate('/login');
-    window.location.reload();
   };
 
   return (
@@ -171,7 +177,7 @@ const AdminReviews = () => {
                         </td>
                         <td style={{ color: '#cbd5e1', maxWidth: '300px' }}>{review.comment}</td>
                         <td style={{ textAlign: 'right' }}>
-                          <button 
+                          <button
                             onClick={() => handleDelete(review._id)}
                             className="dash-btn-secondary"
                             style={{ padding: '6px 12px', fontSize: '12px', color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.1)' }}

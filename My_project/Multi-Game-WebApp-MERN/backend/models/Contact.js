@@ -23,7 +23,7 @@ const ContactSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['new', 'read', 'archived'],
+    enum: ['new', 'read', 'responded', 'archived'],
     default: 'new'
   },
   email_sent: {

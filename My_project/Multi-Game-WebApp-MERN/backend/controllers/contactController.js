@@ -1,33 +1,35 @@
+const mongoose = require('mongoose');
 const Contact = require('../models/Contact');
+const Newsletter = require('../models/Newsletter');
 const { sendContactEmail, sendReplyEmail, sendContactConfirmationEmail } = require('../utils/sendEmail');
+const { isValidEmail } = require('../utils/validators');
 
 // Submit a contact message
 const submitContact = async (req, res) => {
   try {
-    const { name, email, subject, message } = req.body;
+    const { name, email, subject, message } = req.body || {};
 
-    if (!name || !name.trim()) {
+    if (!name || !String(name).trim()) {
       return res.status(400).json({ message: 'Name is required' });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!email || !emailRegex.test(email.trim())) {
+    if (!email || !isValidEmail(email)) {
       return res.status(400).json({ message: 'Please provide a valid email address' });
     }
 
-    if (!subject || !subject.trim()) {
+    if (!subject || !String(subject).trim()) {
       return res.status(400).json({ message: 'Subject is required' });
     }
 
-    if (!message || !message.trim()) {
+    if (!message || !String(message).trim()) {
       return res.status(400).json({ message: 'Message is required' });
     }
 
     const cleanData = {
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      subject: subject.trim(),
-      message: message.trim()
+      name: String(name).trim(),
+      email: String(email).trim().toLowerCase(),
+      subject: String(subject).trim(),
+      message: String(message).trim()
     };
 
     // Save contact message in database
@@ -75,13 +77,13 @@ const getContactMessages = async (req, res) => {
 // Reply to a contact message
 const replyContact = async (req, res) => {
   try {
-    const { messageId, replySubject, replyMessage } = req.body;
+    const { messageId, replySubject, replyMessage } = req.body || {};
 
-    if (!messageId) {
-      return res.status(400).json({ message: 'Message ID is required' });
+    if (!messageId || !mongoose.Types.ObjectId.isValid(messageId)) {
+      return res.status(400).json({ message: 'Valid Message ID is required' });
     }
 
-    if (!replyMessage || !replyMessage.trim()) {
+    if (!replyMessage || !String(replyMessage).trim()) {
       return res.status(400).json({ message: 'Reply message cannot be empty' });
     }
 
@@ -94,17 +96,19 @@ const replyContact = async (req, res) => {
       to: contact.email,
       toName: contact.name,
       subject: replySubject || `Re: ${contact.subject}`,
-      replyMessage: replyMessage.trim(),
+      replyMessage: String(replyMessage).trim(),
       originalMessage: contact.message
     });
 
-    // Automatically delete contact inquiry from inbox once replied
-    await Contact.findByIdAndDelete(messageId);
+    // Mark inquiry as responded so admins preserve reply history
+    contact.status = 'responded';
+    await contact.save();
 
     res.json({
       success: true,
-      message: `Reply sent successfully to ${contact.email} and inquiry cleared!`,
-      messageId: result?.messageId
+      message: `Reply sent successfully to ${contact.email}!`,
+      messageId: result?.messageId,
+      contact
     });
   } catch (error) {
     console.error('Error replying to contact inquiry:', error);
@@ -112,4 +116,47 @@ const replyContact = async (req, res) => {
   }
 };
 
-module.exports = { submitContact, getContactMessages, replyContact };
+// Delete a contact message (Admin)
+const deleteContactMessage = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: 'Contact message not found' });
+    }
+    const deleted = await Contact.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ message: 'Contact message not found' });
+    }
+    res.json({ message: 'Contact inquiry deleted' });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to delete contact inquiry' });
+  }
+};
+
+// Subscribe to newsletter
+const subscribeNewsletter = async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ message: 'Please enter a valid email address' });
+    }
+
+    const existing = await Newsletter.findOne({ email });
+    if (existing) {
+      return res.json({ alreadySubscribed: true, message: 'You are already subscribed to ENDGAME updates!' });
+    }
+
+    await Newsletter.create({ email });
+    res.status(201).json({ message: 'Subscribed to ENDGAME newsletter!' });
+  } catch (error) {
+    console.error('Newsletter error:', error);
+    res.status(500).json({ message: 'Could not subscribe at the moment' });
+  }
+};
+
+module.exports = {
+  submitContact,
+  getContactMessages,
+  replyContact,
+  deleteContactMessage,
+  subscribeNewsletter
+};

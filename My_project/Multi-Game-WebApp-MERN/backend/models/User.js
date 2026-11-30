@@ -7,10 +7,21 @@ const UserSchema = new mongoose.Schema({
   password: { type: String, required: true },
   role: { type: String, enum: ['player', 'admin', 'developer'], default: 'player' },
   coins: { type: Number, default: 0 },
+  active_avatar_border: { type: Boolean, default: false },
+  vip_badge: { type: Boolean, default: false },
+  booster_expires_at: { type: Date },
+  purchased_rewards: [{
+    reward_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Reward' },
+    title: { type: String },
+    reward_type: { type: String },
+    purchased_at: { type: Date, default: Date.now }
+  }],
   studio_name: { type: String, trim: true },
   portfolio_url: { type: String, trim: true },
   specialization: { type: String, trim: true },
-  bio: { type: String, trim: true }
+  bio: { type: String, trim: true },
+  resetPasswordToken: { type: String },
+  resetPasswordExpires: { type: Date },
 }, { timestamps: true });
 
 UserSchema.pre('save', async function() {

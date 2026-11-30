@@ -1,34 +1,34 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
 import Layout from '../components/Layout';
+import NewsletterSection from '../components/NewsletterSection';
+import { API_BASE, resolveAssetUrl } from '../utils/gameHelpers';
 
 const News = () => {
-  const dummyNews = [
-    {
-      id: 1,
-      title: 'The best online game is out now!',
-      category: 'Games',
-      date: '11.11.18',
-      image: '/assets/img/blog-big/1.jpg',
-      content: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Quis ipsum suspendisse ultrices gravida. Dictum sit amet justo donec enim diam vulputate ut.'
-    },
-    {
-      id: 2,
-      title: 'Top 5 best games in november',
-      category: 'Playstation',
-      date: '11.11.18',
-      image: '/assets/img/blog-big/2.jpg',
-      content: 'Ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Quis ipsum labore suspendisse ultrices gravida. Mauris commodo quis imperdiet massa tincidunt nunc pulvinar.'
-    },
-    {
-      id: 3,
-      title: 'Get this game at a promo price',
-      category: 'Reviews',
-      date: '11.11.18',
-      image: '/assets/img/blog-big/3.jpg',
-      content: 'Sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Quis ipsum suspendisse ultrices gravida ncididunt ut labore. Tristique nulla aliquet enim tortor at auctor urna nunc id.'
-    }
-  ];
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [activeArticle, setActiveArticle] = useState(null);
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+      try {
+        const res = await axios.get(`${API_BASE}/api/games/news`);
+        setPosts(res.data || []);
+      } catch (err) {
+        console.error('Error fetching news:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPosts();
+  }, []);
+
+  const categories = ['All', ...Array.from(new Set(posts.map((p) => p.category).filter(Boolean)))];
+  const visiblePosts = selectedCategory === 'All'
+    ? posts
+    : posts.filter((p) => p.category === selectedCategory);
 
   return (
     <Layout>
@@ -47,43 +47,91 @@ const News = () => {
           <div className="row">
             <div className="col-xl-9 col-lg-8 col-md-7">
               <ul className="blog-filter">
-                <li><a href="#">Racing</a></li>
-                <li><a href="#">Shooters</a></li>
-                <li><a href="#">Strategy</a></li>
-                <li><a href="#">Online</a></li>
+                {categories.map((cat) => (
+                  <li key={cat}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategory(cat)}
+                      style={{
+                        background: selectedCategory === cat ? '#b01ba5' : 'rgba(255,255,255,0.08)',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '10px 22px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        borderRadius: '4px'
+                      }}
+                    >
+                      {cat}
+                    </button>
+                  </li>
+                ))}
               </ul>
-              
-              {dummyNews.map(news => (
-                <div className="big-blog-item" key={news.id}>
-                  <div className="blog-thumbnail">
-                    <img src={news.image} alt={news.title} style={{ width: '100%', height: '400px', objectFit: 'cover' }} />
+
+              {loading ? (
+                <p className="text-white mt-4">Loading platform news...</p>
+              ) : visiblePosts.length > 0 ? (
+                visiblePosts.map((news) => (
+                  <div className="big-blog-item" key={news._id}>
+                    <div className="blog-thumbnail">
+                      <img
+                        src={resolveAssetUrl(news.image_url) || '/assets/img/blog/1.jpg'}
+                        alt={news.title}
+                        style={{ width: '100%', height: '380px', objectFit: 'cover' }}
+                      />
+                    </div>
+                    <div className="blog-content text-box text-white">
+                      <div className="top-meta">
+                        {new Date(news.createdAt).toLocaleDateString('en-GB')} / in{' '}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCategory(news.category)}
+                          style={{ background: 'none', border: 'none', color: '#b01ba5', fontWeight: 700, padding: 0, cursor: 'pointer' }}
+                        >
+                          {news.category}
+                        </button>
+                      </div>
+                      <h3>{news.title}</h3>
+                      <p>{news.summary}</p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveArticle(news)}
+                        className="read-more"
+                        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                      >
+                        Read More <img src="/assets/img/icons/double-arrow.png" alt="#" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="blog-content text-box text-white">
-                    <div className="top-meta">{news.date} / in <a href="#">{news.category}</a></div>
-                    <h3>{news.title}</h3>
-                    <p>{news.content}</p>
-                    <a href="#" className="read-more">Read More <img src="/assets/img/icons/double-arrow.png" alt="#" /></a>
-                  </div>
-                </div>
-              ))}
-              
-              <div className="site-pagination">
-                <a href="#" className="active">01.</a>
-                <a href="#">02.</a>
-                <a href="#">03.</a>
-              </div>
+                ))
+              ) : (
+                <p className="text-white mt-4">No news posts in this category yet.</p>
+              )}
             </div>
+
             <div className="col-xl-3 col-lg-4 col-md-5 sidebar">
               <div id="stickySidebar">
                 <div className="widget-item">
                   <h4 className="widget-title">Categories</h4>
                   <ul>
-                    <li><a href="#">Games</a></li>
-                    <li><a href="#">Gaming Tips & Tricks</a></li>
-                    <li><a href="#">Online Games</a></li>
-                    <li><a href="#">Team Games</a></li>
-                    <li><a href="#">Community</a></li>
-                    <li><a href="#">Uncategorized</a></li>
+                    {categories.map((cat) => (
+                      <li key={cat}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCategory(cat)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: selectedCategory === cat ? '#ff00ff' : '#94a3b8',
+                            fontWeight: selectedCategory === cat ? 700 : 500,
+                            padding: 0,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {cat}
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>
@@ -92,15 +140,43 @@ const News = () => {
         </div>
       </section>
 
-      <section className="newsletter-section">
-        <div className="container">
-          <h2>Subscribe to our newsletter</h2>
-          <form className="newsletter-form" onSubmit={(e) => e.preventDefault()}>
-            <input type="text" placeholder="ENTER YOUR E-MAIL" />
-            <button className="site-btn">subscribe <img src="/assets/img/icons/double-arrow.png" alt="#" /></button>
-          </form>
+      {activeArticle && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(10, 3, 20, 0.85)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+        >
+          <div style={{ background: '#1c0933', border: '1px solid rgba(217, 70, 239, 0.4)', borderRadius: '18px', maxWidth: '680px', width: '100%', overflow: 'hidden', boxShadow: '0 25px 60px rgba(0,0,0,0.75)' }}>
+            <img
+              src={resolveAssetUrl(activeArticle.image_url) || '/assets/img/blog/1.jpg'}
+              alt={activeArticle.title}
+              style={{ width: '100%', height: '240px', objectFit: 'cover' }}
+            />
+            <div style={{ padding: '28px' }}>
+              <div style={{ color: '#d946ef', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', marginBottom: '8px' }}>
+                {activeArticle.category} • {new Date(activeArticle.createdAt).toLocaleDateString()} • By {activeArticle.author_name || 'ENDGAME Team'}
+              </div>
+              <h3 style={{ color: '#fff', fontWeight: 800, marginBottom: '14px' }}>{activeArticle.title}</h3>
+              <p style={{ color: '#cbd5e1', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{activeArticle.content}</p>
+              <div style={{ textAlign: 'right', marginTop: '20px' }}>
+                <button type="button" onClick={() => setActiveArticle(null)} className="site-btn" style={{ padding: '10px 24px', fontSize: '13px' }}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </section>
+      )}
+
+      <NewsletterSection />
     </Layout>
   );
 };

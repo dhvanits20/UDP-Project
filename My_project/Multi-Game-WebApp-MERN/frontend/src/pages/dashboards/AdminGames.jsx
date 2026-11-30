@@ -1,57 +1,135 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { API_BASE, clearAuthSession, getStoredUser, resolveAssetUrl } from '../../utils/gameHelpers';
 import './Dashboard.css';
 
 const AdminGames = () => {
   const [games, setGames] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [catFeedback, setCatFeedback] = useState({ type: '', text: '' });
+  const [statusNotice, setStatusNotice] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(true);
   const [editingGame, setEditingGame] = useState(null);
-  const [editForm, setEditForm] = useState({ title: '', status: 'public' });
+  const [editForm, setEditForm] = useState({ title: '', status: 'public', category_id: '', video_url: '' });
   const [updating, setUpdating] = useState(false);
+  const [deletingGame, setDeletingGame] = useState(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchGames();
-  }, [navigate]);
-
-  const fetchGames = async () => {
+  const fetchGames = useCallback(async () => {
     const token = localStorage.getItem('token');
+    const storedUser = getStoredUser();
     if (!token) {
       navigate('/login');
       return;
     }
-    
+    if (storedUser && storedUser.role !== 'admin') {
+      navigate(storedUser.role === 'developer' ? '/developer/dashboard' : '/user/dashboard');
+      return;
+    }
+
     try {
       const config = { headers: { Authorization: `Bearer ${token}` } };
-      const response = await axios.get('http://localhost:5000/api/admin/games/all', config);
-      setGames(response.data);
+      const [gamesRes, catsRes] = await Promise.all([
+        axios.get(`${API_BASE}/api/admin/games/all`, config),
+        axios.get(`${API_BASE}/api/games/categories`)
+      ]);
+      setGames(gamesRes.data);
+      setCategories(catsRes.data || []);
     } catch (error) {
       console.error('Error fetching games', error);
       if (error.response?.status === 401) {
-        localStorage.removeItem('token');
+        clearAuthSession();
         navigate('/login');
+      } else if (error.response?.status === 403) {
+        navigate('/user/dashboard');
       }
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    fetchGames();
+  }, [fetchGames]);
 
   const handleEditClick = (game) => {
     setEditingGame(game);
-    setEditForm({ title: game.title, status: game.status });
+    setEditForm({
+      title: game.title,
+      status: game.status,
+      category_id: game.category_id?._id || '',
+      video_url: game.video_url || ''
+    });
   };
 
-  const handleDeleteGame = async (id, title) => {
-    if (!window.confirm(`Are you sure you want to permanently delete "${title}"? This will also remove all its scores and reviews.`)) return;
+  const handleCreateCategory = async (e) => {
+    e.preventDefault();
+    if (!newCategoryName.trim()) return;
+    setCatFeedback({ type: '', text: '' });
     try {
       const token = localStorage.getItem('token');
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      await axios.delete(`http://localhost:5000/api/admin/games/${id}`, config);
-      setGames(games.filter(g => g._id !== id));
+      const res = await axios.post(
+        `${API_BASE}/api/admin/categories`,
+        { name: newCategoryName.trim() },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setCategories((prev) => [...prev, res.data]);
+      setNewCategoryName('');
+      setCatFeedback({ type: 'success', text: `Category "${res.data.name}" added!` });
+    } catch (error) {
+      setCatFeedback({ type: 'error', text: error.response?.data?.message || 'Failed to add category' });
+    }
+  };
+
+  const handleDeleteCategory = async (catId, catName) => {
+    setCatFeedback({ type: '', text: '' });
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API_BASE}/api/admin/categories/${catId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setCategories((prev) => prev.filter((c) => c._id !== catId));
+      setCatFeedback({ type: 'success', text: `Category "${catName}" removed.` });
+    } catch (error) {
+      setCatFeedback({ type: 'error', text: error.response?.data?.message || 'Failed to remove category' });
+    }
+  };
+
+  const openDeleteModal = (game) => {
+    setDeletingGame(game);
+    setDeleteReason('');
+  };
+
+  const confirmDeleteGame = async (e) => {
+    e.preventDefault();
+    if (!deletingGame) return;
+    setIsDeleting(true);
+    setStatusNotice({ type: '', text: '' });
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.delete(`${API_BASE}/api/admin/games/${deletingGame._id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { reason: deleteReason.trim() }
+      });
+      setGames((prev) => prev.filter((g) => g._id !== deletingGame._id));
+      setStatusNotice({
+        type: 'success',
+        text: res.data?.message || `Removed "${deletingGame.title}" and sent instant notification to the developer.`
+      });
+      setDeletingGame(null);
+      setDeleteReason('');
     } catch (error) {
       console.error('Error deleting game', error);
-      alert(error.response?.data?.message || 'Failed to delete game');
+      setStatusNotice({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to delete game'
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -61,8 +139,8 @@ const AdminGames = () => {
     try {
       const token = localStorage.getItem('token');
       const config = { headers: { Authorization: `Bearer ${token}` } };
-      const response = await axios.put(`http://localhost:5000/api/admin/games/${editingGame._id}`, editForm, config);
-      
+      const response = await axios.put(`${API_BASE}/api/admin/games/${editingGame._id}`, editForm, config);
+
       setGames(games.map(g => g._id === editingGame._id ? response.data : g));
       setEditingGame(null);
     } catch (error) {
@@ -73,12 +151,9 @@ const AdminGames = () => {
     }
   };
 
-
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    clearAuthSession();
     navigate('/login');
-    window.location.reload();
   };
 
   return (
@@ -134,7 +209,7 @@ const AdminGames = () => {
           <Link to="/admin/users" className="dash-nav-item">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <svg className="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-              <span>Users & Devs</span>
+              <span>Users &amp; Devs</span>
             </div>
           </Link>
 
@@ -158,12 +233,26 @@ const AdminGames = () => {
         <header className="dashboard-header">
           <div className="dashboard-header-title">
             <h2>Game Catalog Management</h2>
-            <p>Inspect, update visibility, and edit platform games.</p>
+            <p>Inspect, update visibility, and remove platform games.</p>
           </div>
           <Link to="/admin/dashboard" className="dash-btn-secondary">
             ← Overview
           </Link>
         </header>
+
+        {statusNotice.text && (
+          <div style={{
+            padding: '12px 16px',
+            borderRadius: '10px',
+            marginBottom: '20px',
+            fontSize: '13px',
+            background: statusNotice.type === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+            color: statusNotice.type === 'success' ? '#34d399' : '#fca5a5',
+            border: `1px solid ${statusNotice.type === 'success' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`
+          }}>
+            {statusNotice.text}
+          </div>
+        )}
 
         <div className="dashboard-card">
           <div className="dashboard-card-header">
@@ -190,17 +279,22 @@ const AdminGames = () => {
                 <tbody>
                   {games.length > 0 ? (
                     games.map((game, idx) => (
-                      <tr key={idx}>
+                      <tr key={game._id || idx}>
                         <td style={{ fontWeight: 700, color: '#fff' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <div style={{ width: '40px', height: '40px', borderRadius: '8px', overflow: 'hidden', background: 'linear-gradient(135deg, #b01ba5, #771680)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: '#fff', flexShrink: 0 }}>
                               {game.image_url ? (
-                                <img src={game.image_url} alt={game.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                <img src={resolveAssetUrl(game.image_url)} alt={game.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                               ) : (
                                 game.title.substring(0, 1)
                               )}
                             </div>
-                            <span>{game.title}</span>
+                            <div>
+                              <div>{game.title}</div>
+                              {game.developer_email && (
+                                <div style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 400 }}>{game.developer_email}</div>
+                              )}
+                            </div>
                           </div>
                         </td>
                         <td style={{ color: '#cbd5e1' }}>{game.category_id?.name || 'Uncategorized'}</td>
@@ -215,9 +309,9 @@ const AdminGames = () => {
                             <button onClick={() => handleEditClick(game)} className="dash-btn-primary" style={{ padding: '6px 12px', fontSize: '12px' }}>
                               Edit
                             </button>
-                            <button 
-                              onClick={() => handleDeleteGame(game._id, game.title)} 
-                              className="dash-btn-secondary" 
+                            <button
+                              onClick={() => openDeleteModal(game)}
+                              className="dash-btn-secondary"
                               style={{ padding: '6px 12px', fontSize: '12px', color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)', background: 'rgba(239, 68, 68, 0.12)' }}
                             >
                               Delete
@@ -237,6 +331,71 @@ const AdminGames = () => {
           </div>
         </div>
 
+        {/* Category Management */}
+        <div className="dashboard-card" style={{ marginTop: '24px' }}>
+          <div className="dashboard-card-header">
+            <h3>Game Categories ({categories.length})</h3>
+          </div>
+
+          {catFeedback.text && (
+            <div style={{
+              padding: '10px 14px',
+              borderRadius: '10px',
+              marginBottom: '16px',
+              fontSize: '13px',
+              background: catFeedback.type === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+              color: catFeedback.type === 'success' ? '#34d399' : '#fca5a5',
+              border: `1px solid ${catFeedback.type === 'success' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`
+            }}>
+              {catFeedback.text}
+            </div>
+          )}
+
+          <form onSubmit={handleCreateCategory} style={{ display: 'flex', gap: '12px', marginBottom: '18px', flexWrap: 'wrap' }}>
+            <input
+              type="text"
+              placeholder="New category name (e.g. Puzzle, Arcade)"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              style={{ flex: 1, minWidth: '220px', padding: '10px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '14px' }}
+              required
+            />
+            <button type="submit" className="dash-btn-primary" style={{ padding: '10px 20px', fontSize: '13px' }}>
+              + Add Category
+            </button>
+          </form>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+            {categories.map((cat) => (
+              <div
+                key={cat._id}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '8px 14px',
+                  borderRadius: '20px',
+                  background: 'rgba(217, 70, 239, 0.14)',
+                  border: '1px solid rgba(217, 70, 239, 0.35)',
+                  color: '#fff',
+                  fontSize: '13px',
+                  fontWeight: 600
+                }}
+              >
+                <span>{cat.name}</span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCategory(cat._id, cat.name)}
+                  title="Delete unused category"
+                  style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontSize: '14px', padding: 0, lineHeight: 1 }}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Edit Modal */}
         {editingGame && (
           <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(8px)', padding: '20px' }}>
@@ -249,19 +408,44 @@ const AdminGames = () => {
               <form onSubmit={handleUpdateGame} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px', textTransform: 'uppercase' }}>Game Title</label>
-                  <input 
-                    type="text" 
-                    value={editForm.title} 
-                    onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} 
+                  <input
+                    type="text"
+                    value={editForm.title}
+                    onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
                     style={{ width: '100%', padding: '12px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '14px', boxSizing: 'border-box' }}
-                    required 
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px', textTransform: 'uppercase' }}>Category</label>
+                  <select
+                    value={editForm.category_id}
+                    onChange={(e) => setEditForm({ ...editForm, category_id: e.target.value })}
+                    style={{ width: '100%', padding: '12px 14px', borderRadius: '10px', background: '#250d40', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '14px', boxSizing: 'border-box' }}
+                  >
+                    <option value="">Select Category</option>
+                    {categories.map((c) => (
+                      <option key={c._id} value={c._id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px', textTransform: 'uppercase' }}>Video Trailer URL (optional)</label>
+                  <input
+                    type="url"
+                    placeholder="https://youtube.com/watch?v=..."
+                    value={editForm.video_url}
+                    onChange={(e) => setEditForm({ ...editForm, video_url: e.target.value })}
+                    style={{ width: '100%', padding: '12px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '14px', boxSizing: 'border-box' }}
                   />
                 </div>
 
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px', textTransform: 'uppercase' }}>Visibility Status</label>
-                  <select 
-                    value={editForm.status} 
+                  <select
+                    value={editForm.status}
                     onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
                     style={{ width: '100%', padding: '12px 14px', borderRadius: '10px', background: '#250d40', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '14px', boxSizing: 'border-box' }}
                   >
@@ -278,6 +462,54 @@ const AdminGames = () => {
                   </button>
                   <button type="button" onClick={() => setEditingGame(null)} className="dash-btn-secondary">
                     Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Confirmation Modal (with developer notification message) */}
+        {deletingGame && (
+          <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(8px)', padding: '20px' }}>
+            <div style={{ background: '#1c0933', border: '1px solid rgba(239, 68, 68, 0.45)', borderRadius: '20px', padding: '28px', width: '100%', maxWidth: '460px', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.65)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <h3 style={{ fontSize: '19px', fontWeight: 700, margin: 0, color: '#f87171' }}>Remove Game</h3>
+                <button onClick={() => setDeletingGame(null)} style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '20px', cursor: 'pointer' }}>✕</button>
+              </div>
+              <p style={{ color: '#e2e8f0', fontSize: '14px', lineHeight: 1.5, marginBottom: '16px' }}>
+                Permanently remove <strong>"{deletingGame.title}"</strong> (including scores &amp; reviews)?
+                {deletingGame.developer_email ? (
+                  <> An instant removal message will be sent to <strong>{deletingGame.developer_email}</strong> and shown on their Developer Dashboard.</>
+                ) : (
+                  <> If a developer owns this game, they will be notified automatically.</>
+                )}
+              </p>
+
+              <form onSubmit={confirmDeleteGame} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px', textTransform: 'uppercase' }}>
+                    Reason / Message to Developer (optional)
+                  </label>
+                  <textarea
+                    rows="3"
+                    placeholder="e.g. Broken controls or policy issue..."
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.15)', color: '#fff', fontSize: '13px', boxSizing: 'border-box', resize: 'vertical' }}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                  <button type="button" onClick={() => setDeletingGame(null)} className="dash-btn-secondary">
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isDeleting}
+                    className="dash-btn-primary"
+                    style={{ background: 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)', boxShadow: '0 4px 12px rgba(239, 68, 68, 0.35)' }}
+                  >
+                    {isDeleting ? 'Removing...' : 'Delete & Notify Developer'}
                   </button>
                 </div>
               </form>

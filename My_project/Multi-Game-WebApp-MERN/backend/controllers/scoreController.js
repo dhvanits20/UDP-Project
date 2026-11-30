@@ -2,13 +2,15 @@ const Score = require('../models/Score');
 const Game = require('../models/Game');
 const User = require('../models/User');
 const mongoose = require('mongoose');
+const { escapeRegex } = require('../utils/validators');
+const { syncUserAchievements } = require('../utils/checkAchievements');
 
 // @desc    Submit a score after playing a game
 // @route   POST /api/scores
 // @access  Private
 const submitScore = async (req, res) => {
   try {
-    const { game_id, game_title, score } = req.body;
+    const { game_id, game_title, score } = req.body || {};
 
     const numericScore = Number(score);
     if (isNaN(numericScore) || numericScore <= 0) {
@@ -22,17 +24,11 @@ const submitScore = async (req, res) => {
       game = await Game.findById(game_id);
     }
 
-    // Otherwise, try finding by game_title
-    if (!game && game_title) {
+    // Otherwise, try finding by exact case-insensitive game_title
+    if (!game && game_title && String(game_title).trim()) {
+      const cleanTitle = escapeRegex(String(game_title).trim());
       game = await Game.findOne({
-        title: { $regex: new RegExp(`^${game_title.trim()}$`, 'i') }
-      });
-    }
-
-    // If still not found, try fallback matching or use the first available game
-    if (!game) {
-      game = await Game.findOne({
-        title: { $regex: new RegExp(game_title || 'game', 'i') }
+        title: { $regex: new RegExp(`^${cleanTitle}$`, 'i') }
       });
     }
 
@@ -47,24 +43,32 @@ const submitScore = async (req, res) => {
       score: numericScore
     });
 
-    // Award coins to user (e.g. 1 coin per 10 points, minimum 1 coin)
-    const coinsEarned = Math.max(1, Math.floor(numericScore / 10));
+    // Award coins to user (doubled if 2x Coin Booster is currently active)
+    const baseCoins = Math.max(1, Math.floor(numericScore / 10));
     const user = await User.findById(req.user._id);
+    const hasBooster = Boolean(user?.booster_expires_at && new Date(user.booster_expires_at) > new Date());
+    const coinsEarned = hasBooster ? baseCoins * 2 : baseCoins;
     if (user) {
       user.coins = (user.coins || 0) + coinsEarned;
       await user.save();
     }
 
+    const newlyUnlocked = await syncUserAchievements(req.user._id);
+
     const populatedScore = await Score.findById(newScore._id)
-      .populate('user_id', 'name email')
+      .populate('user_id', 'name email vip_badge')
       .populate('game_id', 'title image_url');
 
     res.status(201).json({
       success: true,
       score: populatedScore,
       coinsEarned,
+      boosterApplied: hasBooster,
       totalCoins: user ? user.coins : 0,
-      message: `Score saved! You earned ${coinsEarned} coins.`
+      newlyUnlocked: newlyUnlocked.map((a) => ({ _id: a._id, title: a.title, icon: a.icon })),
+      message: hasBooster
+        ? `Score saved! 2x Booster applied — earned ${coinsEarned} coins!`
+        : `Score saved! You earned ${coinsEarned} coins.`
     });
   } catch (error) {
     console.error('Error submitting score:', error);
@@ -72,13 +76,21 @@ const submitScore = async (req, res) => {
   }
 };
 
-// @desc    Get top global scores (Leaderboard)
+// @desc    Get top global scores (Leaderboard), optionally filtered by ?game_id=
 // @route   GET /api/scores/top
 // @access  Public
 const getTopScores = async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit, 10) || 10;
-    const scores = await Score.find()
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
+    const filter = {};
+    if (req.query.game_id) {
+      if (!mongoose.Types.ObjectId.isValid(req.query.game_id)) {
+        return res.status(400).json({ message: 'Invalid game_id parameter' });
+      }
+      filter.game_id = req.query.game_id;
+    }
+
+    const scores = await Score.find(filter)
       .sort({ score: -1, createdAt: -1 })
       .limit(limit)
       .populate('user_id', 'name role')

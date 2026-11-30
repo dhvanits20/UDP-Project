@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import axios from 'axios';
+import { API_BASE, saveAuthSession } from '../../utils/gameHelpers';
 
 const DeveloperRegister = () => {
   const [formData, setFormData] = useState({
@@ -45,7 +46,7 @@ const DeveloperRegister = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/register', {
+      const response = await axios.post(`${API_BASE}/api/auth/register`, {
         name: formData.name.trim(),
         studio_name: formData.studio_name.trim(),
         email: formData.email.trim().toLowerCase(),
@@ -56,15 +57,13 @@ const DeveloperRegister = () => {
         role: 'developer'
       });
 
-      const { token, _id, name, email, role, studio_name } = response.data;
-      const user = { _id, name, email, role, studio_name };
+      const { token, _id, name, email, role, studio_name, coins } = response.data;
+      const user = { _id, name, email, role, studio_name, coins: coins || 0 };
 
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(user));
+      saveAuthSession(token, user);
 
       // Redirect directly to Developer Dashboard
       navigate('/developer/dashboard');
-      window.location.reload();
     } catch (err) {
       setError(err.response?.data?.message || 'Developer registration failed. Please try again.');
     } finally {
@@ -233,14 +232,14 @@ const DeveloperRegister = () => {
                         name="specialization"
                         value={formData.specialization}
                         onChange={handleChange}
-                        style={{ 
-                          width: '100%', 
-                          height: '52px', 
-                          padding: '0 20px', 
-                          borderRadius: '10px', 
-                          background: 'rgba(255, 255, 255, 0.08)', 
-                          border: '1px solid rgba(255, 255, 255, 0.15)', 
-                          color: '#fff', 
+                        style={{
+                          width: '100%',
+                          height: '52px',
+                          padding: '0 20px',
+                          borderRadius: '10px',
+                          background: 'rgba(255, 255, 255, 0.08)',
+                          border: '1px solid rgba(255, 255, 255, 0.15)',
+                          color: '#fff',
                           fontSize: '14px',
                           outline: 'none'
                         }}
@@ -312,19 +311,19 @@ const DeveloperRegister = () => {
 
                     {/* Submit Button */}
                     <div className="col-12 mt-3">
-                      <button 
-                        className="site-btn" 
-                        type="submit" 
+                      <button
+                        className="site-btn"
+                        type="submit"
                         disabled={loading}
-                        style={{ 
-                          width: '100%', 
+                        style={{
+                          width: '100%',
                           background: 'linear-gradient(135deg, #b01ba5 0%, #771680 100%)',
                           boxShadow: '0 8px 25px rgba(176, 27, 165, 0.4)',
                           padding: '16px',
                           fontSize: '16px'
                         }}
                       >
-                        {loading ? 'Creating Developer Account...' : 'Register as Developer & Launch Dashboard'} 
+                        {loading ? 'Creating Developer Account...' : 'Register as Developer & Launch Dashboard'}
                         <img src="/assets/img/icons/double-arrow.png" alt="#" style={{ marginLeft: '10px' }} />
                       </button>
 

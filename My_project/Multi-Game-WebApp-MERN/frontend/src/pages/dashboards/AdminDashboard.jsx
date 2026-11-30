@@ -3,14 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { API_BASE, clearAuthSession, getStoredUser } from '../../utils/gameHelpers';
 import './Dashboard.css';
 
 const AdminDashboard = () => {
   const [userData, setUserData] = useState(null);
-  const [stats, setStats] = useState({ 
-    totalGames: 0, 
-    totalPlayers: 0, 
-    totalDevelopers: 0, 
+  const [stats, setStats] = useState({
+    totalGames: 0,
+    totalPlayers: 0,
+    totalDevelopers: 0,
     pendingSubmissions: 0,
     pendingDevs: 0,
     totalRevenue: 0,
@@ -20,6 +21,9 @@ const AdminDashboard = () => {
   const [recentGames, setRecentGames] = useState([]);
   const [topScores, setTopScores] = useState([]);
   const [contactMessages, setContactMessages] = useState([]);
+  const [newsPosts, setNewsPosts] = useState([]);
+  const [newsForm, setNewsForm] = useState({ title: '', category: 'Platform Updates', content: '' });
+  const [newsSaving, setNewsSaving] = useState(false);
   const [replyModalOpen, setReplyModalOpen] = useState(false);
   const [activeMessage, setActiveMessage] = useState(null);
   const [replySubject, setReplySubject] = useState('');
@@ -49,20 +53,16 @@ const AdminDashboard = () => {
     try {
       const token = localStorage.getItem('token');
       const config = { headers: { Authorization: `Bearer ${token}` } };
-      const res = await axios.post('http://localhost:5000/api/contact/reply', {
+      const res = await axios.post(`${API_BASE}/api/contact/reply`, {
         messageId: activeMessage._id,
         replySubject: replySubject.trim(),
         replyMessage: replyText.trim()
       }, config);
 
       setReplyStatus({ type: 'success', message: res.data.message || `Reply sent to ${activeMessage.email}!` });
-      
-      // Automatically remove replied inquiry from the inbox table
-      setContactMessages(prev => prev.filter(m => m._id !== activeMessage._id));
-      setStats(prev => ({
-        ...prev,
-        contactInquiries: Math.max(0, (prev.contactInquiries || 1) - 1)
-      }));
+
+      // Mark inquiry as responded in place
+      setContactMessages(prev => prev.map(m => m._id === activeMessage._id ? { ...m, status: 'responded' } : m));
 
       setTimeout(() => {
         setReplyModalOpen(false);
@@ -78,17 +78,22 @@ const AdminDashboard = () => {
   useEffect(() => {
     const fetchDashboardData = async () => {
       const token = localStorage.getItem('token');
+      const storedUser = getStoredUser();
       if (!token) {
         navigate('/login');
         return;
       }
-      
+      if (storedUser && storedUser.role !== 'admin') {
+        navigate(storedUser.role === 'developer' ? '/developer/dashboard' : '/user/dashboard');
+        return;
+      }
+
       try {
         setLoading(true);
         setError(null);
         const config = { headers: { Authorization: `Bearer ${token}` } };
-        const response = await axios.get('http://localhost:5000/api/admin/dashboard', config);
-        
+        const response = await axios.get(`${API_BASE}/api/admin/dashboard`, config);
+
         if (response.data && response.data.user) {
           setUserData(response.data.user);
           setStats({
@@ -104,12 +109,16 @@ const AdminDashboard = () => {
           setRecentGames(response.data.recentGames || []);
           setTopScores(response.data.topScores || []);
 
-          // Fetch contact messages
+          // Fetch contact messages & news posts
           try {
-            const contactRes = await axios.get('http://localhost:5000/api/contact/all', config);
+            const [contactRes, newsRes] = await Promise.all([
+              axios.get(`${API_BASE}/api/contact/all`, config),
+              axios.get(`${API_BASE}/api/admin/news`, config)
+            ]);
             setContactMessages(contactRes.data || []);
+            setNewsPosts(newsRes.data || []);
           } catch (e) {
-            console.log('Contact messages fetch note:', e.message);
+            console.log('Secondary admin fetch note:', e.message);
           }
         } else {
           throw new Error('Admin data not found');
@@ -117,10 +126,13 @@ const AdminDashboard = () => {
       } catch (err) {
         console.error('Error fetching admin dashboard data', err);
         const status = err.response?.status;
-        if (status === 401 || status === 403 || status === 404) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
+        if (status === 401 || status === 404) {
+          clearAuthSession();
           navigate('/login');
+          return;
+        }
+        if (status === 403) {
+          navigate('/user/dashboard');
           return;
         }
         setError(err.response?.data?.message || err.message || 'Failed to load admin data');
@@ -132,11 +144,53 @@ const AdminDashboard = () => {
     fetchDashboardData();
   }, [navigate]);
 
+  const handleDeleteContact = async (id) => {
+    if (!window.confirm('Delete this contact inquiry?')) return;
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API_BASE}/api/contact/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setContactMessages(prev => prev.filter(m => m._id !== id));
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete inquiry');
+    }
+  };
+
+  const handlePublishNews = async (e) => {
+    e.preventDefault();
+    if (!newsForm.title.trim() || !newsForm.content.trim()) return;
+    setNewsSaving(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.post(`${API_BASE}/api/admin/news`, newsForm, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setNewsPosts(prev => [res.data, ...prev]);
+      setNewsForm({ title: '', category: 'Platform Updates', content: '' });
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to publish news post');
+    } finally {
+      setNewsSaving(false);
+    }
+  };
+
+  const handleDeleteNews = async (id) => {
+    if (!window.confirm('Delete this news article?')) return;
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API_BASE}/api/admin/news/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setNewsPosts(prev => prev.filter(p => p._id !== id));
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete news post');
+    }
+  };
+
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    clearAuthSession();
     navigate('/login');
-    window.location.reload();
   };
 
   const exportPDF = () => {
@@ -147,7 +201,7 @@ const AdminDashboard = () => {
       // Title & Header Banner
       doc.setFillColor(28, 8, 46);
       doc.rect(0, 0, 210, 32, 'F');
-      
+
       doc.setFontSize(20);
       doc.setTextColor(255, 255, 255);
       doc.text("ENDGAME Pro Admin - Statistical Report", 14, 20);
@@ -155,7 +209,7 @@ const AdminDashboard = () => {
       doc.setFontSize(10);
       doc.setTextColor(200, 200, 200);
       doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 27);
-      
+
       // Core Metrics Table
       autoTable(doc, {
         startY: 40,
@@ -185,8 +239,8 @@ const AdminDashboard = () => {
           headStyles: { fillColor: [119, 22, 128], textColor: [255, 255, 255], fontStyle: 'bold' },
           head: [['Title', 'Category', 'Status', 'Date Added']],
           body: recentGames.map(game => [
-            game.title || 'Untitled', 
-            game.category_id?.name || 'Uncategorized', 
+            game.title || 'Untitled',
+            game.category_id?.name || 'Uncategorized',
             game.status === 'public' ? 'Active' : 'Inactive',
             new Date(game.createdAt).toLocaleDateString()
           ]),
@@ -339,9 +393,9 @@ const AdminDashboard = () => {
             <p>System operating at <span style={{ color: '#4ade80', fontWeight: 600 }}>100% capacity</span>. All services active.</p>
           </div>
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-            <button onClick={exportPDF} className="dash-btn-secondary">
+            <button onClick={exportPDF} disabled={pdfGenerating} className="dash-btn-secondary">
               <svg style={{ width: '16px', height: '16px' }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-              Export PDF Report
+              {pdfGenerating ? 'Generating PDF...' : 'Export PDF Report'}
             </button>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px', borderRadius: '12px', background: 'rgba(34, 197, 94, 0.12)', border: '1px solid rgba(34, 197, 94, 0.3)', color: '#4ade80', fontSize: '12px', fontWeight: 700 }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#4ade80', display: 'inline-block', boxShadow: '0 0 8px #4ade80' }}></span>
@@ -399,9 +453,9 @@ const AdminDashboard = () => {
         </div>
 
         {/* Content Section: Recent Games & Global Top Scores */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
+        <div className="dash-two-col">
           {/* Recently Added Games */}
-          <div className="dashboard-card" style={{ gridColumn: 'span 2' }}>
+          <div className="dashboard-card">
             <div className="dashboard-card-header">
               <h3>
                 <svg style={{ width: '20px', height: '20px', color: '#d946ef' }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"></path></svg>
@@ -514,7 +568,7 @@ const AdminDashboard = () => {
               Contact Inquiries Inbox ({contactMessages.length})
             </h3>
             <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-              Forwarded directly to: <strong style={{ color: '#e2e8f0' }}>dhvanitcshah172006@gmail.com</strong>
+              Admin Support Inbox
             </span>
           </div>
 
@@ -551,14 +605,14 @@ const AdminDashboard = () => {
                               Replied ✓
                             </span>
                           )}
-                          <button 
+                          <button
                             onClick={() => openReplyModal(msg)}
                             className="dash-btn-secondary"
-                            style={{ 
-                              padding: '6px 14px', 
-                              fontSize: '11px', 
-                              display: 'inline-flex', 
-                              alignItems: 'center', 
+                            style={{
+                              padding: '6px 14px',
+                              fontSize: '11px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
                               gap: '6px',
                               background: msg.status === 'responded' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(217, 70, 239, 0.15)',
                               borderColor: msg.status === 'responded' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(217, 70, 239, 0.4)'
@@ -566,6 +620,14 @@ const AdminDashboard = () => {
                           >
                             <svg style={{ width: '12px', height: '12px', color: msg.status === 'responded' ? '#34d399' : '#d946ef' }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
                             <span>{msg.status === 'responded' ? 'Reply Again' : 'Reply'}</span>
+                          </button>
+                          <button
+                            onClick={() => handleDeleteContact(msg._id)}
+                            className="dash-btn-secondary"
+                            style={{ padding: '6px 10px', fontSize: '11px', color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.35)' }}
+                            title="Delete Inquiry"
+                          >
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -579,6 +641,70 @@ const AdminDashboard = () => {
               </tbody>
             </table>
           </div>
+        </div>
+
+        {/* Platform News Management */}
+        <div className="dashboard-card" style={{ marginTop: '28px' }}>
+          <div className="dashboard-card-header">
+            <h3>Platform News Publisher ({newsPosts.length})</h3>
+            <Link to="/news" style={{ color: '#d946ef', fontSize: '13px', fontWeight: 700, textDecoration: 'none' }}>
+              View News Page →
+            </Link>
+          </div>
+
+          <form onSubmit={handlePublishNews} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px', marginBottom: '20px' }}>
+            <input
+              type="text"
+              placeholder="Article headline"
+              value={newsForm.title}
+              onChange={(e) => setNewsForm({ ...newsForm, title: e.target.value })}
+              style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '14px' }}
+              required
+            />
+            <input
+              type="text"
+              placeholder="Category (e.g. Community)"
+              value={newsForm.category}
+              onChange={(e) => setNewsForm({ ...newsForm, category: e.target.value })}
+              style={{ padding: '10px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '14px' }}
+            />
+            <textarea
+              rows="2"
+              placeholder="Write the news announcement..."
+              value={newsForm.content}
+              onChange={(e) => setNewsForm({ ...newsForm, content: e.target.value })}
+              style={{ gridColumn: '1 / -1', padding: '10px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '14px' }}
+              required
+            />
+            <div style={{ gridColumn: '1 / -1', textAlign: 'right' }}>
+              <button type="submit" disabled={newsSaving} className="dash-btn-primary" style={{ padding: '10px 22px', fontSize: '13px' }}>
+                {newsSaving ? 'Publishing...' : 'Publish News Post'}
+              </button>
+            </div>
+          </form>
+
+          {newsPosts.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {newsPosts.map((post) => (
+                <div key={post._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div>
+                    <strong style={{ color: '#fff', fontSize: '14px' }}>{post.title}</strong>
+                    <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+                      {post.category} • {new Date(post.createdAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteNews(post._id)}
+                    className="dash-btn-secondary"
+                    style={{ padding: '6px 12px', fontSize: '11px', color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.35)' }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </main>
 
@@ -616,7 +742,7 @@ const AdminDashboard = () => {
                   Sending direct response to: <strong style={{ color: '#d946ef' }}>{activeMessage.name}</strong> ({activeMessage.email})
                 </p>
               </div>
-              <button 
+              <button
                 onClick={() => setReplyModalOpen(false)}
                 style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '22px', cursor: 'pointer', lineHeight: 1, padding: '4px' }}
                 title="Close"
@@ -662,7 +788,7 @@ const AdminDashboard = () => {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '6px' }}>
                   Email Subject
                 </label>
-                <input 
+                <input
                   type="text"
                   className="game-form-input"
                   value={replySubject}
@@ -675,7 +801,7 @@ const AdminDashboard = () => {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '6px' }}>
                   Your Reply Message
                 </label>
-                <textarea 
+                <textarea
                   className="game-form-textarea"
                   rows="5"
                   placeholder="Type your response to the user here..."
@@ -689,7 +815,7 @@ const AdminDashboard = () => {
 
               {/* Action Buttons */}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', alignItems: 'center' }}>
-                <button 
+                <button
                   type="button"
                   onClick={() => setReplyModalOpen(false)}
                   className="dash-btn-secondary"
@@ -697,7 +823,7 @@ const AdminDashboard = () => {
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   type="submit"
                   className="dash-btn-primary"
                   disabled={replySending || !replyText.trim()}

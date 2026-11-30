@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
+import NewsletterSection from '../components/NewsletterSection';
 import axios from 'axios';
+import { API_BASE, getGamePlayPath, resolveAssetUrl } from '../utils/gameHelpers';
 
 const Reviews = () => {
   const [reviews, setReviews] = useState([]);
@@ -10,7 +12,7 @@ const Reviews = () => {
   useEffect(() => {
     const fetchReviews = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/games/reviews/all');
+        const response = await axios.get(`${API_BASE}/api/games/reviews/all`);
         setReviews(response.data);
         setLoading(false);
       } catch (error) {
@@ -43,10 +45,10 @@ const Reviews = () => {
                 <div className="row">
                   <div className="col-lg-4">
                     <div className="review-pic">
-                      <img 
-                        src={review.game_id?.image_url || '/assets/img/review/1.jpg'} 
-                        alt={review.game_id?.title || 'Game'} 
-                        style={{ width: '100%', height: '250px', objectFit: 'cover' }} 
+                      <img
+                        src={resolveAssetUrl(review.game_id?.image_url) || '/assets/img/games/1.jpg'}
+                        alt={review.game_id?.title || 'Game'}
+                        style={{ width: '100%', height: '250px', objectFit: 'cover' }}
                       />
                     </div>
                   </div>
@@ -56,12 +58,14 @@ const Reviews = () => {
                         <h5><i>Rating</i><span>{review.rating}</span> / 5</h5>
                       </div>
                       <div className="top-meta">
-                        {new Date(review.createdAt).toLocaleDateString('en-GB')} / in <a href="#">{review.game_id?.category_id?.name || 'Games'}</a>
+                        {new Date(review.createdAt).toLocaleDateString('en-GB')} / in <Link to={`/games?genre=${review.game_id?.category_id?.name || ''}`}>{review.game_id?.category_id?.name || 'Games'}</Link>
+                        {review.user_id?.name && <> • By {review.user_id.name}</>}
+                        {review.user_id?.vip_badge && <> <span style={{ color: '#fbbf24', fontWeight: 700 }}>👑 VIP</span></>}
                       </div>
                       <h3>{review.game_id?.title || 'Unknown Game'}</h3>
                       <p>{review.comment?.substring(0, 350)}{review.comment?.length > 350 ? '...' : ''}</p>
-                      <Link to={`/play/${review.game_id?._id}`} className="read-more">
-                        Read More <img src="/assets/img/icons/double-arrow.png" alt="#" />
+                      <Link to={getGamePlayPath(review.game_id)} className="read-more">
+                        Play Game <img src="/assets/img/icons/double-arrow.png" alt="#" />
                       </Link>
                     </div>
                   </div>
@@ -71,20 +75,12 @@ const Reviews = () => {
           ) : (
             <p className="text-white">No reviews found.</p>
           )}
-          
+
           {/* Pagination could go here if implemented on backend */}
         </div>
       </section>
 
-      <section className="newsletter-section">
-        <div className="container">
-          <h2>Subscribe to our newsletter</h2>
-          <form className="newsletter-form" onSubmit={(e) => e.preventDefault()}>
-            <input type="text" placeholder="ENTER YOUR E-MAIL" />
-            <button className="site-btn">subscribe <img src="/assets/img/icons/double-arrow.png" alt="#" /></button>
-          </form>
-        </div>
-      </section>
+      <NewsletterSection />
     </Layout>
   );
 };

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import axios from 'axios';
+import { API_BASE, clearAuthSession, getGamePlayPath, getStoredUser } from '../../utils/gameHelpers';
 import './Dashboard.css';
 
 const UserDashboard = () => {
@@ -9,6 +10,11 @@ const UserDashboard = () => {
   const [userData, setUserData] = useState(null);
   const [scores, setScores] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [achievements, setAchievements] = useState([]);
+  const [userAchievements, setUserAchievements] = useState([]);
+  const [rewards, setRewards] = useState([]);
+  const [redeemingId, setRedeemingId] = useState(null);
+  const [rewardMsg, setRewardMsg] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -25,6 +31,10 @@ const UserDashboard = () => {
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
+    if (profileForm.password && profileForm.password.trim().length > 0 && profileForm.password.trim().length < 6) {
+      setProfileMsg({ type: 'error', text: 'New password must be at least 6 characters long.' });
+      return;
+    }
     setProfileSaving(true);
     setProfileMsg({ type: '', text: '' });
     try {
@@ -34,11 +44,12 @@ const UserDashboard = () => {
       if (profileForm.password && profileForm.password.trim()) {
         payload.password = profileForm.password.trim();
       }
-      const response = await axios.put('http://localhost:5000/api/users/profile', payload, config);
+      const response = await axios.put(`${API_BASE}/api/users/profile`, payload, config);
       
       setUserData(prev => ({ ...prev, name: response.data.name }));
-      const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+      const storedUser = getStoredUser() || {};
       localStorage.setItem('user', JSON.stringify({ ...storedUser, name: response.data.name }));
+      window.dispatchEvent(new Event('auth-change'));
 
       setProfileMsg({ type: 'success', text: 'Profile updated successfully!' });
       setTimeout(() => {
@@ -66,21 +77,23 @@ const UserDashboard = () => {
         setLoading(true);
         setError(null);
         const config = { headers: { Authorization: `Bearer ${token}` } };
-        const response = await axios.get('http://localhost:5000/api/users/dashboard', config);
+        const response = await axios.get(`${API_BASE}/api/users/dashboard`, config);
         
         if (response.data && response.data.user) {
           setUserData(response.data.user);
           setScores(response.data.scores || []);
           setReviews(response.data.reviews || []);
+          setAchievements(response.data.achievements || []);
+          setUserAchievements(response.data.userAchievements || []);
+          setRewards(response.data.rewards || []);
         } else {
           throw new Error('User profile data not found.');
         }
       } catch (err) {
         console.error('Error fetching dashboard data', err);
         const status = err.response?.status;
-        if (status === 401 || status === 403 || status === 404) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
+        if (status === 401 || status === 404) {
+          clearAuthSession();
           navigate('/login');
           return;
         }
@@ -93,11 +106,43 @@ const UserDashboard = () => {
     fetchDashboardData();
   }, [navigate]);
 
+  const handleRedeemReward = async (rewardId) => {
+    setRedeemingId(rewardId);
+    setRewardMsg({ type: '', text: '' });
+    try {
+      const token = localStorage.getItem('token');
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      const res = await axios.post(`${API_BASE}/api/users/rewards/${rewardId}/redeem`, {}, config);
+      if (res.data?.user) {
+        setUserData(res.data.user);
+        const storedUser = getStoredUser() || {};
+        localStorage.setItem('user', JSON.stringify({ ...storedUser, coins: res.data.user.coins }));
+        window.dispatchEvent(new Event('auth-change'));
+      }
+      setRewardMsg({ type: 'success', text: res.data?.message || 'Reward redeemed!' });
+    } catch (err) {
+      setRewardMsg({ type: 'error', text: err.response?.data?.message || 'Failed to redeem reward' });
+    } finally {
+      setRedeemingId(null);
+    }
+  };
+
+  const handleDeleteReview = async (reviewId) => {
+    if (!window.confirm('Delete this review?')) return;
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API_BASE}/api/users/reviews/${reviewId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setReviews((prev) => prev.filter((r) => r._id !== reviewId));
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete review');
+    }
+  };
+
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    clearAuthSession();
     navigate('/login');
-    window.location.reload();
   };
 
   if (loading) {
@@ -134,6 +179,15 @@ const UserDashboard = () => {
   }
 
   const initials = userData.name ? userData.name.substring(0, 2).toUpperCase() : 'GM';
+  const totalCoins = userData.coins || 0;
+  const hasPlayedAnyGame = scores.length > 0;
+  const hasPlayedChess = scores.some((s) => (s.game_id?.title || '').toLowerCase() === 'chess');
+  const unlockedMap = new Map(userAchievements.map((ua) => [String(ua.achievement_id), ua.earned_at]));
+  const unlockedCount = achievements.length > 0
+    ? userAchievements.length
+    : [hasPlayedAnyGame, hasPlayedChess, totalCoins >= 1000, reviews.length >= 5].filter(Boolean).length;
+  const gamerRank = unlockedCount >= 4 ? 'Legend' : unlockedCount >= 2 ? 'Pro Gamer' : 'Novice';
+  const boosterActive = Boolean(userData.booster_expires_at && new Date(userData.booster_expires_at) > new Date());
 
   return (
     <Layout>
@@ -155,14 +209,27 @@ const UserDashboard = () => {
             <div className="col-lg-4 col-md-5 mb-4">
               <aside className="user-dash-sidebar">
                 <div className="user-dash-profile-card">
-                  <div className="user-dash-avatar">
+                  <div
+                    className="user-dash-avatar"
+                    style={userData.active_avatar_border ? {
+                      border: '3px solid #38bdf8',
+                      boxShadow: '0 0 22px rgba(217, 70, 239, 0.85), 0 0 12px rgba(56, 189, 248, 0.7)'
+                    } : undefined}
+                  >
                     {initials}
                   </div>
-                  <h3 className="user-dash-name">{userData.name}</h3>
+                  <h3 className="user-dash-name">
+                    {userData.name} {userData.vip_badge && <span title="VIP Player">👑</span>}
+                  </h3>
                   <div className="user-dash-role-badge">
                     <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#4ade80', display: 'inline-block' }}></span>
-                    PRO GAMER
+                    {userData.vip_badge ? 'VIP GAMER' : 'PRO GAMER'}
                   </div>
+                  {boosterActive && (
+                    <div style={{ marginTop: '8px', fontSize: '11px', fontWeight: 700, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.14)', border: '1px solid rgba(56, 189, 248, 0.35)', borderRadius: '20px', padding: '4px 10px', display: 'inline-block' }}>
+                      ⚡ 2x Coin Booster Active
+                    </div>
+                  )}
                   <div>
                     <div className="user-dash-coins-pill">
                       <span>🪙</span>
@@ -401,8 +468,8 @@ const UserDashboard = () => {
                             </tr>
                           </thead>
                           <tbody>
-                            {scores.map((score, idx) => (
-                              <tr key={idx}>
+                            {scores.map((score) => (
+                              <tr key={score._id}>
                                 <td style={{ fontWeight: 700, color: '#fff' }}>
                                   {score.game_id?.title || 'Unknown Game'}
                                 </td>
@@ -415,7 +482,7 @@ const UserDashboard = () => {
                                   {new Date(score.createdAt).toLocaleDateString()}
                                 </td>
                                 <td style={{ textAlign: 'right' }}>
-                                  <Link to={`/play/${score.game_id?._id || ''}`} className="dash-btn-secondary" style={{ padding: '6px 12px', fontSize: '12px' }}>
+                                  <Link to={getGamePlayPath(score.game_id)} className="dash-btn-secondary" style={{ padding: '6px 12px', fontSize: '12px' }}>
                                     Play Again
                                   </Link>
                                 </td>
@@ -441,46 +508,37 @@ const UserDashboard = () => {
                 {activeTab === 'achievements' && (
                   <div>
                     <div className="dashboard-card-header">
-                      <h3>Gamer Achievements</h3>
-                      <span className="dash-badge dash-badge-warning">Rank: Novice</span>
+                      <h3>Gamer Achievements ({unlockedCount}/{achievements.length || 4})</h3>
+                      <span className="dash-badge dash-badge-warning">Rank: {gamerRank}</span>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
-                      <div className="user-overview-card" style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                        <div style={{ fontSize: '32px' }}>🎯</div>
-                        <div>
-                          <h5 style={{ color: '#fff', fontSize: '15px', fontWeight: 700 }}>First Blood</h5>
-                          <p style={{ fontSize: '12px', color: '#94a3b8' }}>Played your first game on ENDGAME</p>
-                          <span className="dash-badge dash-badge-success" style={{ marginTop: '6px' }}>Unlocked</span>
-                        </div>
-                      </div>
-
-                      <div className="user-overview-card" style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                        <div style={{ fontSize: '32px' }}>♟️</div>
-                        <div>
-                          <h5 style={{ color: '#fff', fontSize: '15px', fontWeight: 700 }}>Grandmaster in Training</h5>
-                          <p style={{ fontSize: '12px', color: '#94a3b8' }}>Challenge and play against Chess AI</p>
-                          <span className="dash-badge dash-badge-success" style={{ marginTop: '6px' }}>Unlocked</span>
-                        </div>
-                      </div>
-
-                      <div className="user-overview-card" style={{ display: 'flex', gap: '16px', alignItems: 'center', opacity: 0.65 }}>
-                        <div style={{ fontSize: '32px' }}>🪙</div>
-                        <div>
-                          <h5 style={{ color: '#fff', fontSize: '15px', fontWeight: 700 }}>Coin Collector</h5>
-                          <p style={{ fontSize: '12px', color: '#94a3b8' }}>Earn 1,000 gaming coins</p>
-                          <span className="dash-badge dash-badge-warning" style={{ marginTop: '6px' }}>In Progress (0/1000)</span>
-                        </div>
-                      </div>
-
-                      <div className="user-overview-card" style={{ display: 'flex', gap: '16px', alignItems: 'center', opacity: 0.65 }}>
-                        <div style={{ fontSize: '32px' }}>⭐</div>
-                        <div>
-                          <h5 style={{ color: '#fff', fontSize: '15px', fontWeight: 700 }}>Top Critic</h5>
-                          <p style={{ fontSize: '12px', color: '#94a3b8' }}>Post 5 helpful game reviews</p>
-                          <span className="dash-badge dash-badge-warning" style={{ marginTop: '6px' }}>In Progress ({reviews.length}/5)</span>
-                        </div>
-                      </div>
+                      {achievements.map((ach) => {
+                        const earnedAt = unlockedMap.get(String(ach._id));
+                        const unlocked = Boolean(earnedAt);
+                        let progressLabel = 'Locked';
+                        if (unlocked) {
+                          progressLabel = `Unlocked (${new Date(earnedAt).toLocaleDateString()})`;
+                        } else if (ach.criteria_type === 'coins_earned') {
+                          progressLabel = `In Progress (${Math.min(totalCoins, ach.criteria_value)}/${ach.criteria_value})`;
+                        } else if (ach.criteria_type === 'reviews_posted') {
+                          progressLabel = `In Progress (${Math.min(reviews.length, ach.criteria_value)}/${ach.criteria_value})`;
+                        } else if (ach.criteria_type === 'games_played') {
+                          progressLabel = `In Progress (${Math.min(scores.length, ach.criteria_value)}/${ach.criteria_value})`;
+                        }
+                        return (
+                          <div key={ach._id} className="user-overview-card" style={{ display: 'flex', gap: '16px', alignItems: 'center', opacity: unlocked ? 1 : 0.65 }}>
+                            <div style={{ fontSize: '32px' }}>{ach.icon || '🏆'}</div>
+                            <div>
+                              <h5 style={{ color: '#fff', fontSize: '15px', fontWeight: 700 }}>{ach.title}</h5>
+                              <p style={{ fontSize: '12px', color: '#94a3b8' }}>{ach.description}</p>
+                              <span className={`dash-badge ${unlocked ? 'dash-badge-success' : 'dash-badge-warning'}`} style={{ marginTop: '6px' }}>
+                                {progressLabel}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -491,37 +549,56 @@ const UserDashboard = () => {
                     <div className="dashboard-card-header">
                       <h3>Gamer Rewards Shop</h3>
                       <div className="user-dash-coins-pill">
-                        <span>🪙 {userData.coins || 0} Coins Available</span>
+                        <span>🪙 {totalCoins} Coins Available</span>
                       </div>
                     </div>
 
+                    {rewardMsg.text && (
+                      <div style={{
+                        padding: '12px 16px',
+                        borderRadius: '10px',
+                        marginBottom: '18px',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        background: rewardMsg.type === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                        color: rewardMsg.type === 'success' ? '#34d399' : '#f87171',
+                        border: `1px solid ${rewardMsg.type === 'success' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`
+                      }}>
+                        {rewardMsg.text}
+                      </div>
+                    )}
+
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}>
-                      <div className="user-overview-card" style={{ textAlign: 'center', padding: '28px 20px' }}>
-                        <div style={{ fontSize: '40px', marginBottom: '12px' }}>✨</div>
-                        <h5 style={{ color: '#fff', fontWeight: 700, fontSize: '16px' }}>Neon Gamer Avatar</h5>
-                        <p style={{ fontSize: '12px', color: '#94a3b8', margin: '8px 0 16px' }}>Glowing violet ring border for your profile</p>
-                        <button className="dash-btn-primary" style={{ width: '100%', fontSize: '13px' }} disabled={true}>
-                          Redeem for 250 🪙
-                        </button>
-                      </div>
+                      {rewards.map((reward) => {
+                        const alreadyOwned =
+                          (reward.reward_type === 'avatar_border' && userData.active_avatar_border) ||
+                          (reward.reward_type === 'vip_badge' && userData.vip_badge);
+                        const canAfford = totalCoins >= reward.cost;
+                        const disabled = alreadyOwned || !canAfford || redeemingId === reward._id;
 
-                      <div className="user-overview-card" style={{ textAlign: 'center', padding: '28px 20px' }}>
-                        <div style={{ fontSize: '40px', marginBottom: '12px' }}>⚡</div>
-                        <h5 style={{ color: '#fff', fontWeight: 700, fontSize: '16px' }}>2x Coin Booster</h5>
-                        <p style={{ fontSize: '12px', color: '#94a3b8', margin: '8px 0 16px' }}>Double coins earned on browser games for 24h</p>
-                        <button className="dash-btn-primary" style={{ width: '100%', fontSize: '13px' }} disabled={true}>
-                          Redeem for 500 🪙
-                        </button>
-                      </div>
-
-                      <div className="user-overview-card" style={{ textAlign: 'center', padding: '28px 20px' }}>
-                        <div style={{ fontSize: '40px', marginBottom: '12px' }}>👑</div>
-                        <h5 style={{ color: '#fff', fontWeight: 700, fontSize: '16px' }}>VIP Player Badge</h5>
-                        <p style={{ fontSize: '12px', color: '#94a3b8', margin: '8px 0 16px' }}>Golden crown badge on your reviews</p>
-                        <button className="dash-btn-primary" style={{ width: '100%', fontSize: '13px' }} disabled={true}>
-                          Redeem for 1000 🪙
-                        </button>
-                      </div>
+                        return (
+                          <div key={reward._id} className="user-overview-card" style={{ textAlign: 'center', padding: '28px 20px' }}>
+                            <div style={{ fontSize: '40px', marginBottom: '12px' }}>{reward.icon || '🎁'}</div>
+                            <h5 style={{ color: '#fff', fontWeight: 700, fontSize: '16px' }}>{reward.title}</h5>
+                            <p style={{ fontSize: '12px', color: '#94a3b8', margin: '8px 0 16px' }}>{reward.description}</p>
+                            <button
+                              type="button"
+                              className="dash-btn-primary"
+                              style={{ width: '100%', fontSize: '13px', opacity: disabled ? 0.6 : 1 }}
+                              disabled={disabled}
+                              onClick={() => handleRedeemReward(reward._id)}
+                            >
+                              {redeemingId === reward._id
+                                ? 'Redeeming...'
+                                : alreadyOwned
+                                  ? 'Owned ✓'
+                                  : canAfford
+                                    ? `Redeem for ${reward.cost} 🪙`
+                                    : `Need ${reward.cost - totalCoins} more 🪙`}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -538,16 +615,26 @@ const UserDashboard = () => {
 
                     {reviews.length > 0 ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                        {reviews.map((review, idx) => (
-                          <div key={idx} className="user-overview-card">
+                        {reviews.map((review) => (
+                          <div key={review._id} className="user-overview-card">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                               <h5 style={{ color: '#fff', fontSize: '16px', fontWeight: 700 }}>
                                 {review.game_id?.title || 'Game Review'}
                               </h5>
-                              <div style={{ color: '#fbbf24', fontSize: '16px' }}>
-                                {[...Array(5)].map((_, i) => (
-                                  <span key={i}>{i < review.rating ? '★' : '☆'}</span>
-                                ))}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={{ color: '#fbbf24', fontSize: '16px' }}>
+                                  {[...Array(5)].map((_, i) => (
+                                    <span key={i}>{i < review.rating ? '★' : '☆'}</span>
+                                  ))}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteReview(review._id)}
+                                  className="dash-btn-secondary"
+                                  style={{ padding: '4px 10px', fontSize: '11px', color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.35)' }}
+                                >
+                                  Delete
+                                </button>
                               </div>
                             </div>
                             <p style={{ color: '#cbd5e1', fontSize: '14px', lineHeight: 1.6 }}>{review.comment}</p>

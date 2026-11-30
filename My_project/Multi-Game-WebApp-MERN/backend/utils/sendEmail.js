@@ -1,13 +1,23 @@
 const nodemailer = require('nodemailer');
 
+let cachedTestTransporterPromise = null;
+
+/** Escapes HTML special characters to prevent markup injection in email templates. */
+const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
 /**
  * Creates and returns a nodemailer transporter based on environment config
  */
 const getTransporter = async () => {
   // If real SMTP credentials are provided in .env
   if (process.env.SMTP_USER && process.env.SMTP_PASS) {
-    const isGmail = (process.env.SMTP_HOST && process.env.SMTP_HOST.includes('gmail')) || 
-                    (process.env.SMTP_USER && process.env.SMTP_USER.includes('@gmail.com'));
+    const isGmail = (process.env.SMTP_HOST && process.env.SMTP_HOST.includes('gmail')) ||
+      (process.env.SMTP_USER && process.env.SMTP_USER.includes('@gmail.com'));
 
     if (isGmail) {
       return nodemailer.createTransport({
@@ -30,22 +40,22 @@ const getTransporter = async () => {
     });
   }
 
-  // Fallback to test ethereal account for development
-  try {
-    const testAccount = await nodemailer.createTestAccount();
-    return nodemailer.createTransport({
-      host: 'smtp.ethereal.email',
-      port: 587,
-      secure: false,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass
-      }
-    });
-  } catch (err) {
-    console.warn('Ethereal test account unavailable, using fallback mock transport:', err.message);
-    return null;
+  // Fallback to cached test ethereal account for development
+  if (!cachedTestTransporterPromise) {
+    cachedTestTransporterPromise = nodemailer.createTestAccount()
+      .then((testAccount) => nodemailer.createTransport({
+        host: 'smtp.ethereal.email',
+        port: 587,
+        secure: false,
+        auth: { user: testAccount.user, pass: testAccount.pass }
+      }))
+      .catch((err) => {
+        console.warn('Ethereal test account unavailable, using fallback mock transport:', err.message);
+        cachedTestTransporterPromise = null;
+        return null;
+      });
   }
+  return cachedTestTransporterPromise;
 };
 
 /**
@@ -54,6 +64,10 @@ const getTransporter = async () => {
 const sendContactEmail = async ({ name, email, subject, message }) => {
   const recipientInbox = process.env.CONTACT_INBOX_EMAIL || 'dhvanitcshah172006@gmail.com';
   const transporter = await getTransporter();
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeSubject = escapeHtml(subject);
+  const safeMessage = escapeHtml(message);
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -84,23 +98,23 @@ const sendContactEmail = async ({ name, email, subject, message }) => {
         <div class="card-body">
           <div class="info-row">
             <div class="label">Sender Name</div>
-            <div class="value">${name}</div>
+            <div class="value">${safeName}</div>
           </div>
           <div class="info-row">
             <div class="label">Sender Email</div>
-            <div class="value"><a href="mailto:${email}" style="color: #b01ba5; text-decoration: none;">${email}</a></div>
+            <div class="value"><a href="mailto:${safeEmail}" style="color: #b01ba5; text-decoration: none;">${safeEmail}</a></div>
           </div>
           <div class="info-row">
             <div class="label">Subject</div>
-            <div class="value">${subject}</div>
+            <div class="value">${safeSubject}</div>
           </div>
           <div class="info-row" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
             <div class="label">Message</div>
-            <div class="message-box">${message}</div>
+            <div class="message-box">${safeMessage}</div>
           </div>
         </div>
         <div class="footer">
-          This message was sent from the ENDGAME Gaming Platform Contact page. You can reply directly to this email to contact <strong>${name}</strong>.
+          This message was sent from the ENDGAME Gaming Platform Contact page. You can reply directly to this email to contact <strong>${safeName}</strong>.
         </div>
       </div>
     </body>
@@ -138,13 +152,17 @@ const sendContactEmail = async ({ name, email, subject, message }) => {
  */
 const sendReplyEmail = async ({ to, toName, subject, replyMessage, originalMessage }) => {
   const transporter = await getTransporter();
+  const safeToName = escapeHtml(toName || 'there');
+  const safeSubject = escapeHtml(subject);
+  const safeReply = escapeHtml(replyMessage);
+  const safeOriginal = escapeHtml(originalMessage);
 
   const htmlContent = `
     <!DOCTYPE html>
     <html>
     <head>
       <meta charset="utf-8">
-      <title>${subject}</title>
+      <title>${safeSubject}</title>
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1e293b; margin: 0; padding: 20px; background-color: #f8fafc; }
         .card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
@@ -165,11 +183,11 @@ const sendReplyEmail = async ({ to, toName, subject, replyMessage, originalMessa
           <p>Response to your recent inquiry</p>
         </div>
         <div class="card-body">
-          <p style="font-weight: 600; color: #0f172a; margin-top: 0;">Hello ${toName || 'there'},</p>
-          <div class="reply-text">${replyMessage}</div>
+          <p style="font-weight: 600; color: #0f172a; margin-top: 0;">Hello ${safeToName},</p>
+          <div class="reply-text">${safeReply}</div>
           
           <div class="quote-header">Your Original Message:</div>
-          <div class="quote-box">${originalMessage}</div>
+          <div class="quote-box">${safeOriginal}</div>
         </div>
         <div class="footer">
           Sent by ENDGAME Support Team • <a href="http://localhost:5173" style="color: #b01ba5; text-decoration: none;">Visit ENDGAME</a>
@@ -203,6 +221,9 @@ const sendReplyEmail = async ({ to, toName, subject, replyMessage, originalMessa
  */
 const sendContactConfirmationEmail = async ({ name, email, subject, message }) => {
   const transporter = await getTransporter();
+  const safeName = escapeHtml(name);
+  const safeSubject = escapeHtml(subject);
+  const safeMessage = escapeHtml(message);
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -235,15 +256,15 @@ const sendContactConfirmationEmail = async ({ name, email, subject, message }) =
           <p>Inquiry Receipt Confirmation</p>
         </div>
         <div class="card-body">
-          <p class="greeting">Hello ${name},</p>
+          <p class="greeting">Hello ${safeName},</p>
           <p class="intro-text">
             Thank you for reaching out to <strong>ENDGAME</strong>. We have successfully received your message, and our administrative & support team is reviewing it. We usually respond within 24-48 hours.
           </p>
 
           <div class="summary-box">
             <div class="summary-title">Summary of Your Inquiry</div>
-            <div class="summary-subject">Subject: ${subject}</div>
-            <div class="summary-message">"${message}"</div>
+            <div class="summary-subject">Subject: ${safeSubject}</div>
+            <div class="summary-message">"${safeMessage}"</div>
           </div>
 
           <p class="intro-text" style="margin-bottom: 10px;">
@@ -286,4 +307,144 @@ const sendContactConfirmationEmail = async ({ name, email, subject, message }) =
   }
 };
 
-module.exports = { sendContactEmail, sendReplyEmail, sendContactConfirmationEmail };
+// Password reset email
+const sendPasswordResetEmail = async (email, token, urls = {}) => {
+  const transporter = await getTransporter();
+  const safeEmail = escapeHtml(email);
+  const resetLink = urls.primaryUrl || `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password/${token}`;
+  const localLink = urls.localUrl || null;
+  const safeResetLink = escapeHtml(resetLink);
+  const safeLocalLink = localLink ? escapeHtml(localLink) : null;
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <title>Password Reset Request</title>
+    </head>
+    <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#f8fafc;color:#1e293b;padding:20px;margin:0;">
+      <div style="max-width:600px;margin:auto;background:#ffffff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.08);overflow:hidden;border:1px solid #e2e8f0;">
+        <div style="background:#b01ba5;color:#ffffff;padding:24px;text-align:center;">
+          <h2 style="margin:0;">Password Reset</h2>
+        </div>
+        <div style="padding:24px;">
+          <p>Hello,</p>
+          <p>You requested a password reset for your ENDGAME account. Click the button below to set a new password. This link will expire in <strong>1 hour</strong>.</p>
+          <p style="text-align:center;margin:28px 0;">
+            <a href="${safeResetLink}" style="display:inline-block;background:#b01ba5;color:#ffffff;padding:13px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;">Reset Password</a>
+          </p>
+          <p style="font-size:13px;color:#475569;word-break:break-all;">
+            Or copy &amp; open this link:<br/>
+            <a href="${safeResetLink}" style="color:#b01ba5;">${safeResetLink}</a>
+          </p>
+          ${safeLocalLink ? `
+          <p style="font-size:12px;color:#64748b;background:#f8fafc;padding:10px 12px;border-radius:6px;word-break:break-all;">
+            <strong>Opening directly on the host PC?</strong> Use:
+            <a href="${safeLocalLink}" style="color:#b01ba5;">${safeLocalLink}</a>
+          </p>` : ''}
+          <p style="font-size:13px;color:#64748b;margin-top:20px;">If you did not request this, you can safely ignore this email.</p>
+        </div>
+        <div style="padding:16px;text-align:center;color:#94a3b8;font-size:12px;background:#f8fafc;border-top:1px solid #e2e8f0;">
+          © ${new Date().getFullYear()} ENDGAME Gaming Inc.
+        </div>
+      </div>
+    </body>
+    </html>`;
+
+  if (!transporter) {
+    console.log(`[PASSWORD RESET EMAIL SIMULATED] To: ${safeEmail}, Link: ${resetLink}`);
+    return { success: true, simulated: true };
+  }
+
+  const mailOptions = {
+    from: `"ENDGAME Platform" <${process.env.SMTP_USER || 'no-reply@endgame.com'}>`,
+    to: email,
+    subject: 'ENDGAME Password Reset Request',
+    html: htmlContent,
+    text: `Password reset request.\n\nOpen: ${resetLink}${localLink ? `\nHost PC link: ${localLink}` : ''}`
+  };
+  const info = await transporter.sendMail(mailOptions);
+  console.log('Password reset email sent:', info.messageId);
+  return { success: true, messageId: info.messageId };
+};
+
+/** Sends developer status alert email when a game is approved, rejected, or removed by an admin. */
+const sendDeveloperStatusEmail = async ({ to, developerName, gameTitle, type, reason }) => {
+  if (!to || !isValidEmailFallback(to)) return { success: false, skipped: true };
+  const transporter = await getTransporter();
+  const safeDev = escapeHtml(developerName || 'Developer');
+  const safeTitle = escapeHtml(gameTitle || 'Your Game');
+  const safeReason = reason ? escapeHtml(reason) : '';
+
+  const meta = {
+    approved: {
+      subject: `Game Approved: "${gameTitle}" is now live on ENDGAME`,
+      heading: '🎉 Game Submission Approved!',
+      color: '#10b981',
+      body: `Great news! Your game <strong>"${safeTitle}"</strong> has been approved and is now playable on ENDGAME.`
+    },
+    rejected: {
+      subject: `Submission Update: "${gameTitle}" was not approved`,
+      heading: '⚠️ Game Submission Rejected',
+      color: '#f59e0b',
+      body: `Your submission <strong>"${safeTitle}"</strong> was reviewed by our admin team and was not approved at this time.`
+    },
+    removed: {
+      subject: `Notice: "${gameTitle}" was removed from ENDGAME`,
+      heading: '🗑️ Game Removed by Admin',
+      color: '#ef4444',
+      body: `Your published game <strong>"${safeTitle}"</strong> has been removed from the ENDGAME platform by an administrator.`
+    }
+  }[type] || {
+    subject: `Update regarding "${gameTitle}"`,
+    heading: 'Game Status Update',
+    color: '#b01ba5',
+    body: `There is an update regarding <strong>"${safeTitle}"</strong>.`
+  };
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8" /></head>
+    <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8fafc;color:#1e293b;padding:20px;margin:0;">
+      <div style="max-width:600px;margin:auto;background:#ffffff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.08);overflow:hidden;border:1px solid #e2e8f0;">
+        <div style="background:${meta.color};color:#ffffff;padding:24px;">
+          <h2 style="margin:0;">${meta.heading}</h2>
+        </div>
+        <div style="padding:24px;">
+          <p style="margin-top:0;">Hello ${safeDev},</p>
+          <p style="line-height:1.6;">${meta.body}</p>
+          ${safeReason ? `<div style="background:#f8fafc;border-left:4px solid ${meta.color};padding:14px 16px;border-radius:6px;margin:16px 0;font-size:14px;"><strong>Admin Note:</strong><br/>${safeReason}</div>` : ''}
+          <p style="font-size:13px;color:#64748b;">Check your Developer Dashboard on ENDGAME for all notifications and updates.</p>
+        </div>
+      </div>
+    </body>
+    </html>`;
+
+  if (!transporter) {
+    console.log(`[DEV STATUS EMAIL SIMULATED] To: ${to}, Type: ${type}, Game: ${gameTitle}`);
+    return { success: true, simulated: true };
+  }
+
+  const info = await transporter.sendMail({
+    from: `"ENDGAME Admin" <${process.env.SMTP_USER || 'no-reply@endgame.com'}>`,
+    to,
+    subject: meta.subject,
+    html: htmlContent,
+    text: `Hello ${developerName || 'Developer'},\n\n${meta.heading}\nGame: ${gameTitle}${reason ? `\nNote: ${reason}` : ''}`
+  });
+  return { success: true, messageId: info.messageId };
+};
+
+function isValidEmailFallback(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
+}
+
+module.exports = {
+  sendContactEmail,
+  sendReplyEmail,
+  sendContactConfirmationEmail,
+  sendPasswordResetEmail,
+  sendDeveloperStatusEmail
+};

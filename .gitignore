@@ -12,3 +12,18 @@ uploads/*
 !uploads/.gitkeep
 My_project/Multi-Game-WebApp-MERN/backend/uploads/*
 !My_project/Multi-Game-WebApp-MERN/backend/uploads/.gitkeep
+
+# IDE and AI Agent Harness Files
+.agent/
+.agents/
+.gemini/
+.gsd/
+.serena/
+.postman/
+GSD-STYLE.md
+PROJECT_RULES.md
+VERSION
+adapters/
+model_capabilities.yaml
+scripts/
+scratch/
