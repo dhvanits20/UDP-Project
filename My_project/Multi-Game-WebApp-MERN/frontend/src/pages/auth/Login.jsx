@@ -25,8 +25,8 @@ const Login = () => {
 
     try {
       const response = await axios.post(`${API_BASE}/api/auth/login`, formData);
-      const { token, _id, name, email, role, coins, studio_name } = response.data;
-      const user = { _id, name, email, role, coins: coins || 0, studio_name };
+      const { token, _id, name, email, role, avatar, coins, active_avatar_border, vip_badge, studio_name } = response.data;
+      const user = { _id, name, email, role, avatar: avatar || '', coins: coins || 0, active_avatar_border: Boolean(active_avatar_border), vip_badge: Boolean(vip_badge), studio_name };
 
       saveAuthSession(token, user);
 

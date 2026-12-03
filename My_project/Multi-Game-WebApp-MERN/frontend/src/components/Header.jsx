@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getStoredUser, clearAuthSession } from '../utils/gameHelpers';
+import UserAvatar from './UserAvatar';
 
 const Header = () => {
   const location = useLocation();
@@ -67,12 +68,19 @@ const Header = () => {
               <li><Link to="/contact">Contact</Link></li>
               <li><Link to="/developer/register">Dev Portal</Link></li>
             </ul>
-            <div className="user-panel d-flex align-items-center">
+            <div className="user-panel d-flex align-items-center" style={{ gap: '8px' }}>
               {auth.token ? (
                 <>
-                  <Link to={dashboardPath} className="font-weight-bold text-uppercase" style={{ fontSize: '18px' }}>{userName}</Link>
-                  <span className="text-white mx-2" style={{ fontSize: '18px' }}> / </span>
-                  <button onClick={handleLogout} className="font-weight-bold text-uppercase text-white bg-transparent border-0 p-0" style={{ fontSize: '18px', cursor: 'pointer' }}>Logout</button>
+                  <Link
+                    to={dashboardPath}
+                    className="font-weight-bold text-uppercase d-inline-flex align-items-center"
+                    style={{ fontSize: '16px', gap: '8px' }}
+                  >
+                    <UserAvatar user={auth.user} size={34} radius="50%" />
+                    <span>{userName}</span>
+                  </Link>
+                  <span className="text-white mx-1" style={{ fontSize: '18px' }}> / </span>
+                  <button onClick={handleLogout} className="font-weight-bold text-uppercase text-white bg-transparent border-0 p-0" style={{ fontSize: '16px', cursor: 'pointer' }}>Logout</button>
                 </>
               ) : (
                 <>

@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import axios from 'axios';
 import { API_BASE, clearAuthSession, getGamePlayPath, getStoredUser } from '../../utils/gameHelpers';
+import UserAvatar, { PRESET_AVATARS } from '../../components/UserAvatar';
+import AvatarModal from '../../components/AvatarModal';
 import './Dashboard.css';
 
 const UserDashboard = () => {
@@ -18,13 +20,14 @@ const UserDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [profileForm, setProfileForm] = useState({ name: '', password: '' });
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
+  const [profileForm, setProfileForm] = useState({ name: '', password: '', avatar: '' });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState({ type: '', text: '' });
   const navigate = useNavigate();
 
   const handleOpenEdit = () => {
-    setProfileForm({ name: userData?.name || '', password: '' });
+    setProfileForm({ name: userData?.name || '', password: '', avatar: userData?.avatar || '' });
     setProfileMsg({ type: '', text: '' });
     setIsEditingProfile(true);
   };
@@ -40,15 +43,15 @@ const UserDashboard = () => {
     try {
       const token = localStorage.getItem('token');
       const config = { headers: { Authorization: `Bearer ${token}` } };
-      const payload = { name: profileForm.name.trim() };
+      const payload = { name: profileForm.name.trim(), avatar: profileForm.avatar };
       if (profileForm.password && profileForm.password.trim()) {
         payload.password = profileForm.password.trim();
       }
       const response = await axios.put(`${API_BASE}/api/users/profile`, payload, config);
       
-      setUserData(prev => ({ ...prev, name: response.data.name }));
+      setUserData(prev => ({ ...prev, name: response.data.name, avatar: response.data.avatar || '' }));
       const storedUser = getStoredUser() || {};
-      localStorage.setItem('user', JSON.stringify({ ...storedUser, name: response.data.name }));
+      localStorage.setItem('user', JSON.stringify({ ...storedUser, name: response.data.name, avatar: response.data.avatar || '' }));
       window.dispatchEvent(new Event('auth-change'));
 
       setProfileMsg({ type: 'success', text: 'Profile updated successfully!' });
@@ -81,6 +84,16 @@ const UserDashboard = () => {
         
         if (response.data && response.data.user) {
           setUserData(response.data.user);
+          const storedUser = getStoredUser() || {};
+          localStorage.setItem('user', JSON.stringify({
+            ...storedUser,
+            name: response.data.user.name,
+            avatar: response.data.user.avatar || '',
+            coins: response.data.user.coins || 0,
+            active_avatar_border: Boolean(response.data.user.active_avatar_border),
+            vip_badge: Boolean(response.data.user.vip_badge)
+          }));
+          window.dispatchEvent(new Event('auth-change'));
           setScores(response.data.scores || []);
           setReviews(response.data.reviews || []);
           setAchievements(response.data.achievements || []);
@@ -178,7 +191,6 @@ const UserDashboard = () => {
     );
   }
 
-  const initials = userData.name ? userData.name.substring(0, 2).toUpperCase() : 'GM';
   const totalCoins = userData.coins || 0;
   const hasPlayedAnyGame = scores.length > 0;
   const hasPlayedChess = scores.some((s) => (s.game_id?.title || '').toLowerCase() === 'chess');
@@ -209,14 +221,32 @@ const UserDashboard = () => {
             <div className="col-lg-4 col-md-5 mb-4">
               <aside className="user-dash-sidebar">
                 <div className="user-dash-profile-card">
-                  <div
-                    className="user-dash-avatar"
-                    style={userData.active_avatar_border ? {
-                      border: '3px solid #38bdf8',
-                      boxShadow: '0 0 22px rgba(217, 70, 239, 0.85), 0 0 12px rgba(56, 189, 248, 0.7)'
-                    } : undefined}
-                  >
-                    {initials}
+                  <div style={{ position: 'relative', display: 'inline-block', marginBottom: '14px' }}>
+                    <UserAvatar user={userData} size={76} radius="20px" />
+                    <button
+                      type="button"
+                      onClick={() => setIsAvatarModalOpen(true)}
+                      title="Change Avatar"
+                      style={{
+                        position: 'absolute',
+                        bottom: '-4px',
+                        right: '-6px',
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '50%',
+                        background: 'linear-gradient(135deg, #d946ef, #771680)',
+                        border: '2px solid #160a24',
+                        color: '#fff',
+                        fontSize: '13px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        boxShadow: '0 3px 10px rgba(0,0,0,0.5)'
+                      }}
+                    >
+                      📷
+                    </button>
                   </div>
                   <h3 className="user-dash-name">
                     {userData.name} {userData.vip_badge && <span title="VIP Player">👑</span>}
@@ -361,6 +391,39 @@ const UserDashboard = () => {
                           )}
 
                           <form onSubmit={handleUpdateProfile} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                              <UserAvatar user={{ ...userData, avatar: profileForm.avatar }} size={54} radius="14px" />
+                              <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', textTransform: 'uppercase', marginBottom: '6px' }}>Quick Avatar</div>
+                                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                  {PRESET_AVATARS.slice(0, 6).map((preset) => (
+                                    <button
+                                      key={preset.id}
+                                      type="button"
+                                      onClick={() => setProfileForm({ ...profileForm, avatar: preset.url })}
+                                      title={preset.label}
+                                      style={{
+                                        padding: '2px',
+                                        borderRadius: '8px',
+                                        border: profileForm.avatar === preset.url ? '2px solid #d946ef' : '1px solid rgba(255,255,255,0.15)',
+                                        background: 'transparent',
+                                        cursor: 'pointer'
+                                      }}
+                                    >
+                                      <img src={preset.url} alt={preset.label} style={{ width: '28px', height: '28px', borderRadius: '6px', display: 'block' }} />
+                                    </button>
+                                  ))}
+                                  <button
+                                    type="button"
+                                    onClick={() => { setIsEditingProfile(false); setIsAvatarModalOpen(true); }}
+                                    style={{ fontSize: '11px', padding: '4px 8px', borderRadius: '8px', background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.35)', color: '#38bdf8', cursor: 'pointer', fontWeight: 700 }}
+                                  >
+                                    Upload / More
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
                             <div>
                               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px', textTransform: 'uppercase' }}>Gamer Display Name</label>
                               <input 
@@ -662,6 +725,13 @@ const UserDashboard = () => {
           </div>
         </div>
       </section>
+
+      <AvatarModal
+        isOpen={isAvatarModalOpen}
+        onClose={() => setIsAvatarModalOpen(false)}
+        user={userData}
+        onAvatarUpdated={(nextAvatar) => setUserData((prev) => ({ ...prev, avatar: nextAvatar }))}
+      />
     </Layout>
   );
 };

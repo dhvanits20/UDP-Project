@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import Layout from '../components/Layout';
 import NewsletterSection from '../components/NewsletterSection';
+import UserAvatar from '../components/UserAvatar';
 import { API_BASE, getGamePlayPath, resolveAssetUrl } from '../utils/gameHelpers';
 
 const Leaderboard = () => {
@@ -95,7 +96,11 @@ const Leaderboard = () => {
                         #{idx + 1}
                       </td>
                       <td style={{ fontWeight: 700, color: '#fff' }}>
-                        {entry.user_id?.name || 'Player'}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <UserAvatar user={entry.user_id} name={entry.user_id?.name || 'Player'} size={32} radius="50%" />
+                          <span>{entry.user_id?.name || 'Player'}</span>
+                          {entry.user_id?.vip_badge && <span title="VIP Player">👑</span>}
+                        </div>
                       </td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

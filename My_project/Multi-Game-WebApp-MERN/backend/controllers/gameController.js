@@ -75,7 +75,7 @@ const getCategories = async (req, res) => {
 const getPublicReviews = async (req, res) => {
   try {
     const reviews = await Review.find({})
-      .populate('user_id', 'name vip_badge')
+      .populate('user_id', 'name avatar vip_badge active_avatar_border')
       .populate({
         path: 'game_id',
         select: 'title image_url category_id status',
@@ -97,7 +97,7 @@ const getGameReviews = async (req, res) => {
       return res.status(404).json({ message: 'Game not found' });
     }
     const reviews = await Review.find({ game_id: req.params.id })
-      .populate('user_id', 'name vip_badge')
+      .populate('user_id', 'name avatar vip_badge active_avatar_border')
       .sort({ createdAt: -1 });
     res.json(reviews);
   } catch (error) {
@@ -149,7 +149,7 @@ const createReview = async (req, res) => {
       await User.findByIdAndUpdate(userId, { $inc: { coins: 15 } });
     }
 
-    await review.populate('user_id', 'name vip_badge');
+    await review.populate('user_id', 'name avatar vip_badge active_avatar_border');
 
     const [updatedUser, newlyUnlocked] = await Promise.all([
       User.findById(userId).select('coins'),

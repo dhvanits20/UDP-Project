@@ -6,6 +6,7 @@ const UserSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
   role: { type: String, enum: ['player', 'admin', 'developer'], default: 'player' },
+  avatar: { type: String, default: '', trim: true },
   coins: { type: Number, default: 0 },
   active_avatar_border: { type: Boolean, default: false },
   vip_badge: { type: Boolean, default: false },

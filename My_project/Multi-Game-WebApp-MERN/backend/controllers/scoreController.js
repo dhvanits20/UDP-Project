@@ -56,7 +56,7 @@ const submitScore = async (req, res) => {
     const newlyUnlocked = await syncUserAchievements(req.user._id);
 
     const populatedScore = await Score.findById(newScore._id)
-      .populate('user_id', 'name email vip_badge')
+      .populate('user_id', 'name email avatar vip_badge active_avatar_border')
       .populate('game_id', 'title image_url');
 
     res.status(201).json({
@@ -93,7 +93,7 @@ const getTopScores = async (req, res) => {
     const scores = await Score.find(filter)
       .sort({ score: -1, createdAt: -1 })
       .limit(limit)
-      .populate('user_id', 'name role')
+      .populate('user_id', 'name role avatar vip_badge active_avatar_border')
       .populate('game_id', 'title image_url');
 
     res.json(scores);

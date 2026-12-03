@@ -43,8 +43,8 @@ const Register = () => {
         password: formData.password
       });
 
-      const { token, _id, name, email, role, coins } = response.data;
-      const user = { _id, name, email, role, coins: coins || 0 };
+      const { token, _id, name, email, role, avatar, coins } = response.data;
+      const user = { _id, name, email, role, avatar: avatar || '', coins: coins || 0 };
 
       saveAuthSession(token, user);
 

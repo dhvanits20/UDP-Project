@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
 import NewsletterSection from '../components/NewsletterSection';
+import UserAvatar from '../components/UserAvatar';
 import axios from 'axios';
 import { API_BASE, getGamePlayPath, resolveAssetUrl } from '../utils/gameHelpers';
 
@@ -57,10 +58,14 @@ const Reviews = () => {
                       <div className="rating">
                         <h5><i>Rating</i><span>{review.rating}</span> / 5</h5>
                       </div>
-                      <div className="top-meta">
-                        {new Date(review.createdAt).toLocaleDateString('en-GB')} / in <Link to={`/games?genre=${review.game_id?.category_id?.name || ''}`}>{review.game_id?.category_id?.name || 'Games'}</Link>
-                        {review.user_id?.name && <> • By {review.user_id.name}</>}
-                        {review.user_id?.vip_badge && <> <span style={{ color: '#fbbf24', fontWeight: 700 }}>👑 VIP</span></>}
+                      <div className="top-meta" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span>{new Date(review.createdAt).toLocaleDateString('en-GB')} / in <Link to={`/games?genre=${review.game_id?.category_id?.name || ''}`}>{review.game_id?.category_id?.name || 'Games'}</Link></span>
+                        {review.user_id?.name && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            • <UserAvatar user={review.user_id} size={22} radius="50%" /> By {review.user_id.name}
+                          </span>
+                        )}
+                        {review.user_id?.vip_badge && <span style={{ color: '#fbbf24', fontWeight: 700 }}>👑 VIP</span>}
                       </div>
                       <h3>{review.game_id?.title || 'Unknown Game'}</h3>
                       <p>{review.comment?.substring(0, 350)}{review.comment?.length > 350 ? '...' : ''}</p>

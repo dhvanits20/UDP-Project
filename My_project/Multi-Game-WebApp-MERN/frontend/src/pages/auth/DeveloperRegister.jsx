@@ -57,8 +57,8 @@ const DeveloperRegister = () => {
         role: 'developer'
       });
 
-      const { token, _id, name, email, role, studio_name, coins } = response.data;
-      const user = { _id, name, email, role, studio_name, coins: coins || 0 };
+      const { token, _id, name, email, role, avatar, studio_name, coins } = response.data;
+      const user = { _id, name, email, role, avatar: avatar || '', studio_name, coins: coins || 0 };
 
       saveAuthSession(token, user);
 

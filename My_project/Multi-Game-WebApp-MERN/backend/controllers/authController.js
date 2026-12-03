@@ -72,7 +72,10 @@ const registerUser = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        avatar: user.avatar || '',
         coins: user.coins || 0,
+        active_avatar_border: Boolean(user.active_avatar_border),
+        vip_badge: Boolean(user.vip_badge),
         studio_name: user.studio_name,
         portfolio_url: user.portfolio_url,
         specialization: user.specialization,
@@ -108,7 +111,10 @@ const authUser = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        avatar: user.avatar || '',
         coins: user.coins || 0,
+        active_avatar_border: Boolean(user.active_avatar_border),
+        vip_badge: Boolean(user.vip_badge),
         studio_name: user.studio_name,
         token: generateToken(user._id)
       });

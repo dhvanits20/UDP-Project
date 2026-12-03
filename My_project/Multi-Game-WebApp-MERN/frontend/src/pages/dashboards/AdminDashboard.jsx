@@ -4,6 +4,8 @@ import axios from 'axios';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { API_BASE, clearAuthSession, getStoredUser } from '../../utils/gameHelpers';
+import UserAvatar from '../../components/UserAvatar';
+import AvatarModal from '../../components/AvatarModal';
 import './Dashboard.css';
 
 const AdminDashboard = () => {
@@ -31,6 +33,7 @@ const AdminDashboard = () => {
   const [replySending, setReplySending] = useState(false);
   const [replyStatus, setReplyStatus] = useState(null);
   const [pdfGenerating, setPdfGenerating] = useState(false);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
@@ -371,9 +374,14 @@ const AdminDashboard = () => {
         {/* Profile Footer */}
         <div className="dashboard-sidebar-footer">
           <div className="dash-profile-card">
-            <div className="dash-avatar" style={{ background: 'linear-gradient(135deg, #771680 0%, #d946ef 100%)' }}>
-              {userData.name?.substring(0, 2).toUpperCase() || 'AD'}
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsAvatarModalOpen(true)}
+              title="Change Avatar"
+              style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+            >
+              <UserAvatar user={userData} size={38} radius="10px" />
+            </button>
             <div className="dash-profile-info">
               <div className="dash-profile-name">{userData.name || 'Admin'}</div>
               <div className="dash-profile-role" style={{ color: '#4ade80' }}>Super Admin</div>
@@ -846,6 +854,13 @@ const AdminDashboard = () => {
           </div>
         </div>
       )}
+
+      <AvatarModal
+        isOpen={isAvatarModalOpen}
+        onClose={() => setIsAvatarModalOpen(false)}
+        user={userData}
+        onAvatarUpdated={(nextAvatar) => setUserData((prev) => ({ ...prev, avatar: nextAvatar }))}
+      />
     </div>
   );
 };

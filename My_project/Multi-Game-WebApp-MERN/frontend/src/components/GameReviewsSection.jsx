@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE, getStoredUser } from '../utils/gameHelpers';
+import UserAvatar from './UserAvatar';
 
 const GameReviewsSection = ({ gameId, gameTitle, onStatsChange }) => {
   const [reviews, setReviews] = useState([]);
@@ -242,20 +243,7 @@ const GameReviewsSection = ({ gameId, gameTitle, onStatsChange }) => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <div style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #b01ba5, #771680)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 800,
-                    fontSize: '12px',
-                    color: '#fff'
-                  }}>
-                    {(rev.user_id?.name || 'Player').substring(0, 2).toUpperCase()}
-                  </div>
+                  <UserAvatar user={rev.user_id} name={rev.user_id?.name || 'Player'} size={34} radius="50%" />
                   <span style={{ color: '#fff', fontWeight: 700, fontSize: '15px' }}>
                     {rev.user_id?.name || 'Player'}
                   </span>

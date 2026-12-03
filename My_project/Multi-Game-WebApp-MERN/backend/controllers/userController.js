@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Review = require('../models/Review');
@@ -20,6 +22,7 @@ const getUserProfile = async (req, res) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      avatar: user.avatar || '',
       coins: user.coins || 0,
       active_avatar_border: Boolean(user.active_avatar_border),
       vip_badge: Boolean(user.vip_badge),
@@ -40,13 +43,24 @@ const updateUserProfile = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    const { name, email, password } = req.body || {};
+    const { name, email, password, avatar } = req.body || {};
 
     if (name !== undefined) {
       if (!String(name).trim()) {
         return res.status(400).json({ message: 'Name cannot be empty' });
       }
       user.name = String(name).trim();
+    }
+
+    if (avatar !== undefined) {
+      const cleanAvatar = String(avatar).trim();
+      if (cleanAvatar === '') {
+        user.avatar = '';
+      } else if (/^\/(assets\/avatars|uploads\/avatars)\/[a-zA-Z0-9._-]+$/.test(cleanAvatar)) {
+        user.avatar = cleanAvatar;
+      } else {
+        return res.status(400).json({ message: 'Invalid avatar selection' });
+      }
     }
 
     if (email !== undefined) {
@@ -76,11 +90,57 @@ const updateUserProfile = async (req, res) => {
       name: updatedUser.name,
       email: updatedUser.email,
       role: updatedUser.role,
-      coins: updatedUser.coins || 0
+      avatar: updatedUser.avatar || '',
+      coins: updatedUser.coins || 0,
+      active_avatar_border: Boolean(updatedUser.active_avatar_border),
+      vip_badge: Boolean(updatedUser.vip_badge)
     });
   } catch (error) {
     console.error('updateUserProfile error:', error);
     res.status(500).json({ message: 'Failed to update profile' });
+  }
+};
+
+// Upload Custom User Avatar Image
+const uploadUserAvatar = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'Please select an image file to upload' });
+    }
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Delete old custom uploaded avatar from disk if present
+    if (user.avatar && user.avatar.startsWith('/uploads/avatars/')) {
+      const oldPath = path.resolve(__dirname, '..', user.avatar.replace(/^\/+/, ''));
+      const avatarsDir = path.resolve(__dirname, '../uploads/avatars');
+      if (oldPath.startsWith(avatarsDir + path.sep) && fs.existsSync(oldPath)) {
+        fs.unlink(oldPath, () => {});
+      }
+    }
+
+    user.avatar = `/uploads/avatars/${req.file.filename}`;
+    await user.save();
+
+    res.json({
+      message: 'Avatar uploaded successfully!',
+      avatar: user.avatar,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatar: user.avatar,
+        coins: user.coins || 0,
+        active_avatar_border: Boolean(user.active_avatar_border),
+        vip_badge: Boolean(user.vip_badge)
+      }
+    });
+  } catch (error) {
+    console.error('uploadUserAvatar error:', error);
+    res.status(500).json({ message: 'Failed to upload avatar' });
   }
 };
 
@@ -221,6 +281,7 @@ const deleteUserReview = async (req, res) => {
 module.exports = {
   getUserProfile,
   updateUserProfile,
+  uploadUserAvatar,
   getUserReviews,
   getUserDashboard,
   redeemReward,

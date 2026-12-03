@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE, clearAuthSession, getStoredUser, resolveAssetUrl } from '../../utils/gameHelpers';
+import UserAvatar from '../../components/UserAvatar';
+import AvatarModal from '../../components/AvatarModal';
 import './Dashboard.css';
 
 const NOTIF_STYLE = {
@@ -43,6 +45,7 @@ const DeveloperDashboard = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [actionMsg, setActionMsg] = useState('');
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const navigate = useNavigate();
 
   const fetchDashboardData = useCallback(async () => {
@@ -201,9 +204,14 @@ const DeveloperDashboard = () => {
         {/* Profile Footer */}
         <div className="dashboard-sidebar-footer">
           <div className="dash-profile-card">
-            <div className="dash-avatar">
-              {userData.name?.substring(0, 2).toUpperCase() || 'DV'}
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsAvatarModalOpen(true)}
+              title="Change Avatar"
+              style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+            >
+              <UserAvatar user={userData} size={38} radius="10px" />
+            </button>
             <div className="dash-profile-info">
               <div className="dash-profile-name">{userData.name}</div>
               <div className="dash-profile-role">{userData.studio_name || 'Developer'}</div>
@@ -539,6 +547,13 @@ const DeveloperDashboard = () => {
           </div>
         </div>
       </main>
+
+      <AvatarModal
+        isOpen={isAvatarModalOpen}
+        onClose={() => setIsAvatarModalOpen(false)}
+        user={userData}
+        onAvatarUpdated={(nextAvatar) => setUserData((prev) => ({ ...prev, avatar: nextAvatar }))}
+      />
     </div>
   );
 };

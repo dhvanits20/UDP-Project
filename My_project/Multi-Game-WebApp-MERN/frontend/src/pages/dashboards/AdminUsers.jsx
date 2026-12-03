@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE, clearAuthSession, getStoredUser } from '../../utils/gameHelpers';
+import UserAvatar from '../../components/UserAvatar';
 import './Dashboard.css';
 
 const AdminUsers = () => {
@@ -180,9 +181,7 @@ const AdminUsers = () => {
                       <tr key={idx}>
                         <td style={{ fontWeight: 700, color: '#fff' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: user.role === 'admin' ? 'linear-gradient(135deg, #ef4444, #b91c1c)' : user.role === 'developer' ? 'linear-gradient(135deg, #b01ba5, #771680)' : 'linear-gradient(135deg, #3b82f6, #1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: '#fff', fontSize: '12px', flexShrink: 0 }}>
-                              {user.name?.substring(0, 2).toUpperCase()}
-                            </div>
+                            <UserAvatar user={user} size={36} radius="8px" />
                             <span>{user.name}</span>
                           </div>
                         </td>
