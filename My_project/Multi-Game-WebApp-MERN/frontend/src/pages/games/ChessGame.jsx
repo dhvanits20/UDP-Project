@@ -284,7 +284,7 @@ const ChessGame = () => {
                     </div>
                   ) : (
                     <div id="gameContent">
-                      <div className="board-header d-flex justify-content-between align-items-center mb-4 p-3 bg-dark rounded border border-primary">
+                      <div className="board-header d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 p-3 bg-dark rounded border border-primary">
                         <div className="status-msg h5 mb-0 text-white">{status}</div>
                         <div className="pills d-flex gap-2">
                           <span className={`badge p-2 ${game.turn() === 'w' ? 'bg-light text-dark' : 'bg-dark text-white border'}`}>

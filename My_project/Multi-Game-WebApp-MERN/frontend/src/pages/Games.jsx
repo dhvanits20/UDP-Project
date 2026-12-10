@@ -71,10 +71,10 @@ const Games = () => {
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search games by title, genre, or keyword..."
+                  placeholder="Search games or genres..."
                   style={{
                     flex: 1,
-                    minWidth: '200px',
+                    minWidth: '180px',
                     padding: '12px 16px',
                     borderRadius: '10px',
                     background: 'rgba(255,255,255,0.08)',
@@ -121,19 +121,19 @@ const Games = () => {
                   ))
                 ) : filteredGames.length > 0 ? (
                   filteredGames.map(game => (
-                    <div className="col-lg-4 col-sm-6 mb-4" key={game._id}>
-                      <div className="game-item eg-card-hover position-relative overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)', padding: '14px', borderRadius: '12px', border: '1px solid rgba(176,27,165,0.22)', height: '100%' }}>
+                    <div className="col-lg-4 col-sm-6 mb-4 d-flex" key={game._id}>
+                      <div className="game-item eg-card-hover position-relative overflow-hidden d-flex flex-column w-100" style={{ background: 'rgba(255,255,255,0.05)', padding: '14px', borderRadius: '12px', border: '1px solid rgba(176,27,165,0.28)', marginBottom: 0 }}>
                         {game.category_id && (
                           <div className="category-tag" style={{ position: 'absolute', top: '22px', right: '22px', background: '#b01ba5', color: '#fff', fontSize: '10px', padding: '2px 10px', borderRadius: '20px', textTransform: 'uppercase', fontWeight: 'bold', zIndex: 10, boxShadow: '0 4px 10px rgba(0,0,0,0.5)' }}>
                             {game.category_id.name}
                           </div>
                         )}
                         <Link to={getGamePlayPath(game)} className="text-decoration-none">
-                          <img src={resolveAssetUrl(game.image_url)} alt={game.title} loading="lazy" style={{ width: '100%', height: '175px', objectFit: 'cover', borderRadius: '8px' }} />
-                          <h5 className="mt-3 text-white">{game.title}</h5>
+                          <img src={resolveAssetUrl(game.image_url)} alt={game.title} loading="lazy" style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '8px', display: 'block' }} />
+                          <h5 className="mt-3 text-white" style={{ paddingTop: 0, marginBottom: '6px' }}>{game.title}</h5>
                         </Link>
-                        <p className="text-white-50 small mb-2">{game.category_id?.name || 'Uncategorized'}</p>
-                        <Link to={getGamePlayPath(game)} className="read-more">
+                        <p className="text-white-50 small mb-3">{game.category_id?.name || 'Uncategorized'}</p>
+                        <Link to={getGamePlayPath(game)} className="read-more mt-auto">
                           Play Now <img src="/assets/img/icons/double-arrow.png" alt="" loading="lazy" />
                         </Link>
                       </div>

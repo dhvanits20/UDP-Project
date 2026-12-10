@@ -213,7 +213,7 @@ const TicTacToe = () => {
                   {!gameMode ? (
                     <div className="mode-selection" id="modeSelection">
                       <h2 className="text-white mb-4 text-center">Choose Game Mode</h2>
-                      <div className="mode-buttons d-flex gap-3 justify-content-center">
+                      <div className="mode-buttons d-flex gap-3 justify-content-center flex-wrap">
                         <button className="site-btn" onClick={() => startGame('pvp')}>👥 Player vs Player</button>
                         <button className="site-btn" style={{ background: '#f093fb' }} onClick={() => startGame('pvc')}>🤖 Player vs Computer</button>
                       </div>
@@ -258,8 +258,8 @@ const TicTacToe = () => {
                         ))}
                       </div>
 
-                      <div className="controls mt-4 d-flex justify-content-center gap-2">
-                        <button className="site-btn mr-2" onClick={resetGameLocal}>🔄 Reset</button>
+                      <div className="controls mt-4 d-flex justify-content-center flex-wrap gap-2">
+                        <button className="site-btn" onClick={resetGameLocal}>🔄 Reset</button>
                         <button className="site-btn" style={{ background: '#6c757d' }} onClick={backToMenu}>🏠 Menu</button>
                       </div>
                     </div>
@@ -301,7 +301,7 @@ const TicTacToe = () => {
               <div className="modal-header border-0">
                 <h5 className="modal-title h3 w-100 text-center text-primary">{modalMessage}</h5>
               </div>
-              <div className="modal-footer border-0 justify-content-center">
+              <div className="modal-footer border-0 justify-content-center flex-wrap" style={{ gap: '12px' }}>
                 <button type="button" className="site-btn" onClick={resetGameLocal}>Play Again</button>
                 <button type="button" className="site-btn" style={{ background: '#6c757d' }} onClick={backToMenu}>Main Menu</button>
               </div>

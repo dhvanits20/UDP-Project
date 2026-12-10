@@ -259,12 +259,36 @@ img {
   .header-bar-warp {
     padding: 14px 14px 10px !important;
   }
+  .games-section,
+  .games-single-page,
+  .blog-section.spad {
+    padding: 40px 0 !important;
+  }
+  .site-btn {
+    min-width: 0 !important;
+    max-width: 100%;
+    padding: 13px 18px !important;
+    font-size: 12px !important;
+    white-space: normal;
+  }
+  .site-btn::after {
+    left: 5px !important;
+    top: 5px !important;
+  }
+  .mode-buttons {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+  }
+  .mode-buttons .site-btn {
+    width: 100%;
+  }
   .eg-hero-slide {
-    min-height: 430px;
-    padding: 118px 14px 76px;
+    min-height: 410px;
+    padding: 112px 14px 72px;
   }
   .eg-hero-slide h2 {
-    font-size: clamp(2.4rem, 11vw, 3.8rem) !important;
+    font-size: clamp(2.2rem, 11vw, 3.6rem) !important;
     line-height: 1.05;
   }
   .eg-hero-slide p {
@@ -273,11 +297,11 @@ img {
   }
   .page-top-section {
     height: auto !important;
-    min-height: 220px;
-    padding: 115px 16px 36px !important;
+    min-height: 190px;
+    padding: 105px 16px 28px !important;
   }
   .page-top-section .page-info h2 {
-    font-size: clamp(1.9rem, 8vw, 2.8rem) !important;
+    font-size: clamp(1.8rem, 8vw, 2.6rem) !important;
   }
   .eg-game-row {
     flex-direction: column;
@@ -288,13 +312,23 @@ img {
     width: 100%;
   }
   .eg-game-row-thumb img {
-    height: 200px;
+    height: 195px;
   }
   .game-single-content .gs-title {
-    font-size: 28px !important;
+    font-size: 26px !important;
   }
   .game-card {
     padding: 16px !important;
+    overflow: hidden;
+  }
+  .game-card h2 {
+    font-size: 1.5rem !important;
+  }
+  .board-header .status-msg {
+    font-size: 1rem !important;
+  }
+  .tic-tac-toe-container .cell-btn {
+    font-size: clamp(1.6rem, 9vw, 2.5rem) !important;
   }
   .table-responsive, table {
     display: block;
