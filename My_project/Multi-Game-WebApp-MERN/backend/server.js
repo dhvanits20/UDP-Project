@@ -54,11 +54,22 @@ app.get('/api/health', (req, res) => {
 
 const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
 if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {
-  app.use(express.static(frontendDistPath));
+  app.use(express.static(frontendDistPath, {
+    maxAge: '7d',
+    etag: true,
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('index.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else if (/[\\/]+assets[\\/]+/.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      }
+    }
+  }));
   app.use((req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
       return next();
     }
+    res.setHeader('Cache-Control', 'no-cache');
     return res.sendFile(path.join(frontendDistPath, 'index.html'));
   });
 } else {

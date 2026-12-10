@@ -201,8 +201,8 @@ const ChatBot = () => {
         onClick={() => setOpen(o => !o)}
         title={open ? 'Close ENDGAME Bot' : 'Chat with ENDGAME Bot'}
         style={{
-          position: 'fixed', bottom: 24, right: 24, zIndex: 9999,
-          width: 58, height: 58, borderRadius: '50%',
+          position: 'fixed', bottom: 18, right: 18, zIndex: 9999,
+          width: 54, height: 54, borderRadius: '50%',
           background: 'linear-gradient(135deg, #b01ba5, #771680)',
           border: 'none', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -220,8 +220,8 @@ const ChatBot = () => {
       {/* ── Chat window ── */}
       {open && (
         <div style={{
-          position: 'fixed', bottom: 94, right: 24, zIndex: 9998,
-          width: 360, maxHeight: '80vh',
+          position: 'fixed', bottom: 82, right: 12, zIndex: 9998,
+          width: 'min(360px, calc(100vw - 24px))', maxHeight: '72vh',
           display: 'flex', flexDirection: 'column',
           borderRadius: '16px', overflow: 'hidden',
           background: '#0f0f1a',

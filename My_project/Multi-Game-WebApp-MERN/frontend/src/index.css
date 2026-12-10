@@ -1,1 +1,305 @@
-/* Removed Vite default styles to allow Laravel CSS to take over correctly */
+/* Global Performance, Dynamic UI & Mobile-First Overrides */
+html, body {
+  overflow-x: clip;
+  background-color: #0d051b;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* Smooth Loading Spinner & Shimmer */
+.eg-spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid rgba(176, 27, 165, 0.25);
+  border-top-color: #ff2e93;
+  animation: egSpin 0.75s linear infinite;
+}
+
+@keyframes egSpin {
+  to { transform: rotate(360deg); }
+}
+
+.eg-skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(176,27,165,0.14) 50%, rgba(255,255,255,0.04) 75%);
+  background-size: 200% 100%;
+  animation: egShimmer 1.3s ease-in-out infinite;
+  border-radius: 12px;
+}
+
+.eg-skeleton-row {
+  height: 220px;
+}
+
+@keyframes egShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.eg-fade-in {
+  animation: egFadeSlide 0.35s ease-out;
+}
+
+@keyframes egFadeSlide {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Pure React Header + Mobile Navigation Drawer */
+.eg-header {
+  backdrop-filter: blur(10px);
+}
+
+.eg-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eg-mobile-login-pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #b01ba5, #ff2e93);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.eg-hamburger-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(176, 27, 165, 0.2);
+  border: 1px solid rgba(176, 27, 165, 0.55);
+  color: #fff;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.eg-mobile-drawer {
+  margin-top: 10px;
+  background: rgba(15, 6, 30, 0.97);
+  border: 1px solid rgba(176, 27, 165, 0.45);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75);
+  animation: egFadeSlide 0.2s ease-out;
+}
+
+.eg-mobile-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.eg-mobile-nav-list li a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #e2dcf5;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.eg-mobile-nav-list li a.active {
+  background: rgba(176, 27, 165, 0.3);
+  color: #fff;
+  border: 1px solid rgba(255, 46, 147, 0.5);
+}
+
+.eg-mobile-auth-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.eg-mobile-auth-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.eg-mobile-auth-btn.primary {
+  background: linear-gradient(135deg, #b01ba5, #ff2e93);
+  color: #fff !important;
+  border: none;
+}
+
+.eg-mobile-auth-btn.outline {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Pure React Hero Slider */
+.eg-hero-wrap {
+  position: relative;
+}
+
+.eg-hero-slide {
+  min-height: 580px;
+  height: auto !important;
+  padding: 150px 16px 96px;
+  background-size: cover;
+  background-position: center;
+  transition: background-image 0.45s ease-in-out;
+}
+
+.eg-hero-dots {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  z-index: 15;
+}
+
+.eg-hero-dot {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(13, 5, 27, 0.65);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.eg-hero-dot.active {
+  border-color: #b01ba5;
+  color: #ff2e93;
+  box-shadow: 0 0 15px rgba(176, 27, 165, 0.55);
+}
+
+/* Dynamic Interactive Filter Chips & Cards */
+.eg-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eg-filter-chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #cbd5e1 !important;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(176, 27, 165, 0.35);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.eg-filter-chip.active,
+.eg-filter-chip:hover {
+  background: linear-gradient(135deg, #b01ba5, #771680);
+  color: #fff !important;
+  border-color: #ff2e93;
+}
+
+.eg-card-hover {
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.eg-card-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 46, 147, 0.65) !important;
+}
+
+/* Game Row Cards (Desktop row -> Mobile stacked column) */
+.eg-game-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+}
+
+.eg-game-row-thumb {
+  flex: 0 0 300px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #1a0628;
+}
+
+.eg-game-row-thumb img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
+}
+
+/* Mobile Responsive Polish */
+@media only screen and (max-width: 767px) {
+  .header-bar-warp {
+    padding: 14px 14px 10px !important;
+  }
+  .eg-hero-slide {
+    min-height: 430px;
+    padding: 118px 14px 76px;
+  }
+  .eg-hero-slide h2 {
+    font-size: clamp(2.4rem, 11vw, 3.8rem) !important;
+    line-height: 1.05;
+  }
+  .eg-hero-slide p {
+    font-size: 14px !important;
+    line-height: 1.5;
+  }
+  .page-top-section {
+    height: auto !important;
+    min-height: 220px;
+    padding: 115px 16px 36px !important;
+  }
+  .page-top-section .page-info h2 {
+    font-size: clamp(1.9rem, 8vw, 2.8rem) !important;
+  }
+  .eg-game-row {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .eg-game-row-thumb {
+    flex: none;
+    width: 100%;
+  }
+  .eg-game-row-thumb img {
+    height: 200px;
+  }
+  .game-single-content .gs-title {
+    font-size: 28px !important;
+  }
+  .game-card {
+    padding: 16px !important;
+  }
+  .table-responsive, table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

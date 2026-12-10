@@ -152,7 +152,8 @@ const PlayGame = () => {
                         style={{
                           position: 'relative',
                           width: '100%',
-                          height: '620px',
+                          height: 'min(68vh, 600px)',
+                          minHeight: '360px',
                           overflow: 'hidden',
                           borderRadius: '12px',
                           background: '#120420',
