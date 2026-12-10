@@ -25,7 +25,6 @@ const HERO_SLIDES = [
 const Home = () => {
   const [games, setGames] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [highlights, setHighlights] = useState({ news: [] });
   const [loading, setLoading] = useState(true);
   const [activeSlide, setActiveSlide] = useState(0);
   const [showPromoVideo, setShowPromoVideo] = useState(false);
@@ -33,14 +32,12 @@ const Home = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [gamesRes, catRes, hlRes] = await Promise.all([
+        const [gamesRes, catRes] = await Promise.all([
           axios.get(`${API_BASE}/api/games`),
-          axios.get(`${API_BASE}/api/games/categories`),
-          axios.get(`${API_BASE}/api/games/highlights`).catch(() => ({ data: { news: [] } }))
+          axios.get(`${API_BASE}/api/games/categories`)
         ]);
         setGames(gamesRes.data || []);
         setCategories(catRes.data || []);
-        setHighlights(hlRes.data || { news: [] });
       } catch (error) {
         console.error('Error fetching data:', error);
       } finally {
@@ -93,30 +90,6 @@ const Home = () => {
               0{idx + 1}.
             </button>
           ))}
-        </div>
-      </section>
-
-      {/* Intro Highlights */}
-      <section className="intro-section">
-        <div className="container">
-          <div className="row">
-            {(highlights.news?.length > 0 ? highlights.news.slice(0, 3) : [
-              { _id: 'f1', title: 'Browser Arena Ready', category: 'Games', summary: 'Play Chess AI, Tic-Tac-Toe, and community games right in your browser.' },
-              { _id: 'f2', title: 'Climb the Leaderboard', category: 'Leaderboard', summary: 'Every match earns XP and Gamer Coins toward your Rewards Shop unlocks.' },
-              { _id: 'f3', title: 'Creator Studio Open', category: 'Developers', summary: 'Upload packaged web games, track player engagement, and grow your audience.' }
-            ]).map((item) => (
-              <div className="col-md-4 mb-4 mb-md-0" key={item._id}>
-                <div className="intro-text-box text-box text-white">
-                  <div className="top-meta">
-                    {item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-GB') : 'ENDGAME'} / in <Link to="/news">{item.category}</Link>
-                  </div>
-                  <h3>{item.title}</h3>
-                  <p>{item.summary}</p>
-                  <Link to="/news" className="read-more">Read More <img src="/assets/img/icons/double-arrow.png" alt="" loading="lazy" /></Link>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
