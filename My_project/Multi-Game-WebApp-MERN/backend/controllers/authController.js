@@ -144,7 +144,10 @@ const requestPasswordReset = async (req, res) => {
     user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hour
     await user.save();
 
-    const envClientUrl = (process.env.CLIENT_URL || '').replace(/\/$/, '');
+    const railwayPublicUrl = process.env.RAILWAY_PUBLIC_DOMAIN
+      ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '')}`
+      : '';
+    const envClientUrl = (process.env.CLIENT_URL || railwayPublicUrl || '').replace(/\/$/, '');
     const originHeader = (req.headers.origin || '').replace(/\/$/, '');
     const lanIp = getPreferredLanIp();
 

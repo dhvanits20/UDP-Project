@@ -9,6 +9,7 @@ dotenv.config();
 const app = express();
 
 const path = require('path');
+const fs = require('fs');
 
 // Body parser
 app.use(express.json());
@@ -47,9 +48,24 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/scores', scoreRoutes);
 app.use('/api/chat', chatRoutes);
 
-app.get('/', (req, res) => {
-  res.send('API is running...');
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', env: process.env.NODE_ENV || 'development' });
 });
+
+const frontendDistPath = path.resolve(__dirname, '../frontend/dist');
+if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {
+  app.use(express.static(frontendDistPath));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+      return next();
+    }
+    return res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+} else {
+  app.get('/', (req, res) => {
+    res.send('API is running...');
+  });
+}
 
 // Centralized JSON error handler (Express 5 forwards async errors and Multer errors here)
 app.use((err, req, res, next) => {
@@ -71,5 +87,5 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
-  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));
 });

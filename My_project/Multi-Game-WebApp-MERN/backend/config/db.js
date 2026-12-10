@@ -2,10 +2,14 @@ const mongoose = require('mongoose');
 
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
+    const mongoUri = process.env.MONGO_URI || process.env.MONGO_URL;
+    if (!mongoUri) {
+      throw new Error('MONGO_URI / MONGO_URL not configured');
+    }
+    const conn = await mongoose.connect(mongoUri, {
       serverSelectionTimeoutMS: 15000
     });
-    console.log(`Real Local MongoDB Connected: ${conn.connection.host}`);
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
     
     const seedDatabase = require('../utils/seeder');
     await seedDatabase();

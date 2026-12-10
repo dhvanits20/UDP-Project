@@ -1,10 +1,12 @@
 export const API_BASE =
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV
-    ? ''
-    : (typeof window !== 'undefined' && window.location?.hostname
-      ? `${window.location.protocol}//${window.location.hostname}:5000`
-      : 'http://localhost:5000'));
+  import.meta.env.VITE_API_URL !== undefined
+    ? import.meta.env.VITE_API_URL
+    : (import.meta.env.DEV ||
+        (typeof window !== 'undefined' &&
+          window.location?.port !== '4173' &&
+          window.location?.port !== '5173')
+      ? ''
+      : `${window.location.protocol}//${window.location.hostname}:5000`);
 
 /** Resolves backend-hosted /uploads/... asset URLs while leaving public/external URLs intact. */
 export const resolveAssetUrl = (url) => {
