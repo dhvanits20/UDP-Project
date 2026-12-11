@@ -108,14 +108,17 @@ User message: "${userMessage}"
 
 Respond with a personalized game recommendation based on their mood.`;
 
-  try {
-    const model = client.getGenerativeModel({ model: 'gemini-1.5-flash' });
-    const result = await model.generateContent(systemPrompt);
-    return result.response.text();
-  } catch (err) {
-    console.warn('Gemini API error:', err.message);
-    return null;
+  for (const modelName of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
+    try {
+      const model = client.getGenerativeModel({ model: modelName });
+      const result = await model.generateContent(systemPrompt);
+      const text = result?.response?.text?.();
+      if (text && text.trim()) return text;
+    } catch (err) {
+      console.warn(`Gemini (${modelName}) error:`, err.message);
+    }
   }
+  return null;
 }
 
 // ─── Main controller ─────────────────────────────────────────────────────────

@@ -154,18 +154,36 @@ img {
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-/* Pure React Hero Slider */
+/* Pure React Hero Slider — Full-Screen Desktop + Crisp Visible Text */
 .eg-hero-wrap {
   position: relative;
 }
 
 .eg-hero-slide {
-  min-height: 580px;
+  min-height: 100vh;
   height: auto !important;
-  padding: 150px 16px 96px;
+  padding: 175px 16px 110px;
   background-size: cover;
   background-position: center;
   transition: background-image 0.45s ease-in-out;
+}
+
+.eg-hero-slide h2,
+.eg-hero-slide p,
+.eg-hero-slide .site-btn {
+  opacity: 1 !important;
+  top: 0 !important;
+}
+
+.eg-hero-slide h2 {
+  font-size: clamp(2.8rem, 9vw, 140px);
+  margin-bottom: 18px;
+}
+
+.eg-hero-slide p {
+  color: rgba(255, 255, 255, 0.78) !important;
+  max-width: 780px;
+  margin: 0 auto 48px !important;
 }
 
 .eg-hero-dots {
