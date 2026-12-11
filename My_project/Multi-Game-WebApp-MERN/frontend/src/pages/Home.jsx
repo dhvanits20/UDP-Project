@@ -252,18 +252,17 @@ const Home = () => {
             >
               ✕
             </button>
-            <video
-              src="/assets/video/endgame-promo.webm"
-              poster="/assets/img/promo-bg.jpg"
-              controls
-              autoPlay
-              playsInline
-              loop
-              preload="none"
+            <iframe
+              src="https://www.youtube.com/embed/x1YNjpxUjss?autoplay=1&rel=0"
+              title="ENDGAME — Zero-Download Multi-Game Web Portal & Universal Browser Runtime"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
               style={{
                 width: '100%',
                 maxWidth: '920px',
-                maxHeight: '520px',
+                aspectRatio: '16 / 9',
+                maxHeight: 'calc(100% - 64px)',
                 borderRadius: '14px',
                 border: '2px solid rgba(217, 70, 239, 0.5)',
                 background: '#000',
