@@ -48,8 +48,9 @@ const TicTacToe = () => {
   const [modalMessage, setModalMessage] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [gameId, setGameId] = useState(null);
-  const { checkLimitAndIncrement } = useGameLimit();
+  const { canPlay, checkLimitAndIncrement } = useGameLimit();
   const modalTimerRef = useRef(null);
+  const hasCountedMoveRef = useRef(false);
 
   useEffect(() => {
     axios.get(`${API_BASE}/api/games`)
@@ -141,7 +142,12 @@ const TicTacToe = () => {
   }, [board, clearModalTimer, currentPlayer, gameActive, gameMode, recordScore, winner]);
 
   const handleCellClick = (index) => {
+    if (!gameActive || board[index] !== '' || winner) return;
     if (gameMode === 'pvc' && currentPlayer === 'O') return;
+    if (!hasCountedMoveRef.current) {
+      if (!checkLimitAndIncrement()) return;
+      hasCountedMoveRef.current = true;
+    }
     makeMove(index);
   };
 
@@ -170,8 +176,9 @@ const TicTacToe = () => {
   }, [board, currentPlayer, gameActive, gameMode, makeMove]);
 
   const resetGameLocal = () => {
-    if (!checkLimitAndIncrement()) return;
+    if (!canPlay()) return;
     clearModalTimer();
+    hasCountedMoveRef.current = false;
     setBoard(Array(9).fill(''));
     setCurrentPlayer('X');
     setGameActive(true);

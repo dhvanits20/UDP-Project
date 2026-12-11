@@ -88,8 +88,9 @@ const ChessGame = () => {
   const [showPromoModal, setShowPromoModal] = useState(false);
   const [pendingPromotion, setPendingPromotion] = useState(null);
   const [gameId, setGameId] = useState(null);
-  const { checkLimitAndIncrement } = useGameLimit();
+  const { canPlay, checkLimitAndIncrement } = useGameLimit();
   const hasScoredRef = useRef(false);
+  const hasCountedMoveRef = useRef(false);
   const cpuTimerRef = useRef(null);
 
   useEffect(() => {
@@ -163,9 +164,10 @@ const ChessGame = () => {
   }, [game, gameMode, playerColor, recordScore]);
 
   const startGame = (mode, side = playerColor) => {
-    if (!checkLimitAndIncrement()) return;
+    if (!canPlay()) return;
     clearCpuTimer();
     hasScoredRef.current = false;
+    hasCountedMoveRef.current = false;
     setGameMode(mode);
     const newGame = new Chess();
     setGame(newGame);
@@ -222,6 +224,10 @@ const ChessGame = () => {
       const newGame = new Chess(game.fen());
       const move = newGame.move({ from, to, promotion });
       if (move) {
+        if (!hasCountedMoveRef.current) {
+          if (!checkLimitAndIncrement()) return;
+          hasCountedMoveRef.current = true;
+        }
         setGame(newGame);
         setSelectedSquare(null);
         setLegalMoves([]);
