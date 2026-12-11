@@ -112,27 +112,30 @@ const News = () => {
             <div className="col-xl-3 col-lg-4 col-md-5 sidebar">
               <div id="stickySidebar">
                 <div className="widget-item">
-                  <h4 className="widget-title">Categories</h4>
-                  <ul>
-                    {categories.map((cat) => (
-                      <li key={cat}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCategory(cat)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: selectedCategory === cat ? '#ff00ff' : '#94a3b8',
-                            fontWeight: selectedCategory === cat ? 700 : 500,
-                            padding: 0,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {cat}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="categories-widget">
+                    <h4 className="widget-title">Categories</h4>
+                    <ul>
+                      {categories.map((cat) => (
+                        <li key={cat}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCategory(cat)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: selectedCategory === cat ? '#ff5ec4' : '#e2dcf5',
+                              fontWeight: selectedCategory === cat ? 700 : 500,
+                              padding: '4px 0',
+                              fontSize: '15px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {cat}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
             </div>

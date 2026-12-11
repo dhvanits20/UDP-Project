@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE, getGamePlayPath } from '../utils/gameHelpers';
 
@@ -115,6 +116,8 @@ function TypingIndicator() {
 
 // ── Main ChatBot component ──────────────────────────────────────────────────
 const ChatBot = () => {
+  const location = useLocation();
+  const isGameRoute = /^\/(chess|tictactoe|play|games\/(chess|tic-tac-toe))/.test(location.pathname);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
@@ -201,12 +204,17 @@ const ChatBot = () => {
         onClick={() => setOpen(o => !o)}
         title={open ? 'Close ENDGAME Bot' : 'Chat with ENDGAME Bot'}
         style={{
-          position: 'fixed', bottom: 18, right: 18, zIndex: 9999,
-          width: 54, height: 54, borderRadius: '50%',
+          position: 'fixed',
+          bottom: isGameRoute ? 12 : 16,
+          right: isGameRoute ? 12 : 16,
+          zIndex: 9999,
+          width: isGameRoute ? 44 : 50,
+          height: isGameRoute ? 44 : 50,
+          borderRadius: '50%',
           background: 'linear-gradient(135deg, #b01ba5, #771680)',
           border: 'none', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '26px',
+          fontSize: isGameRoute ? '20px' : '24px',
           boxShadow: '0 4px 20px rgba(176,27,165,0.5)',
           animation: !open ? 'chatBotPulse 2.5s infinite' : 'none',
           transition: 'transform 0.2s',

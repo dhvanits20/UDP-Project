@@ -74,61 +74,116 @@ const Leaderboard = () => {
             </select>
           </div>
 
-          <div style={{ background: 'rgba(28, 9, 51, 0.85)', border: '1px solid rgba(176, 27, 165, 0.35)', borderRadius: '18px', padding: '24px', overflowX: 'auto' }}>
+          <div style={{ background: 'rgba(28, 9, 51, 0.85)', border: '1px solid rgba(176, 27, 165, 0.35)', borderRadius: '18px', padding: '18px' }}>
             {loading ? (
               <p className="text-white text-center my-4">Loading leaderboard...</p>
             ) : scores.length > 0 ? (
-              <table className="table table-dark table-borderless mb-0" style={{ background: 'transparent' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', fontSize: '12px', textTransform: 'uppercase' }}>
-                    <th>Rank</th>
-                    <th>Player</th>
-                    <th>Game</th>
-                    <th>Score</th>
-                    <th>Date</th>
-                    <th style={{ textAlign: 'right' }}>Play</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <>
+                <div className="d-block d-md-none">
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {scores.map((entry, idx) => (
-                    <tr key={entry._id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                      <td style={{ fontWeight: 900, color: idx === 0 ? '#fbbf24' : idx === 1 ? '#e2e8f0' : idx === 2 ? '#fb923c' : '#d946ef', fontSize: '16px' }}>
-                        #{idx + 1}
-                      </td>
-                      <td style={{ fontWeight: 700, color: '#fff' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div
+                      key={entry._id}
+                      style={{
+                        background: 'rgba(255,255,255,0.04)',
+                        border: '1px solid rgba(176, 27, 165, 0.28)',
+                        borderRadius: '14px',
+                        padding: '14px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                          <span style={{ fontWeight: 900, color: idx === 0 ? '#fbbf24' : idx === 1 ? '#e2e8f0' : idx === 2 ? '#fb923c' : '#f472b6', fontSize: '16px', flexShrink: 0 }}>
+                            #{idx + 1}
+                          </span>
                           <UserAvatar user={entry.user_id} name={entry.user_id?.name || 'Player'} size={32} radius="50%" />
-                          <span>{entry.user_id?.name || 'Player'}</span>
-                          {entry.user_id?.vip_badge && <span title="VIP Player">👑</span>}
+                          <span style={{ fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {entry.user_id?.name || 'Player'}
+                            {entry.user_id?.vip_badge && <span title="VIP Player" style={{ marginLeft: '5px' }}>👑</span>}
+                          </span>
                         </div>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ color: '#fbbf24', fontWeight: 800, fontFamily: "'Orbitron', sans-serif", fontSize: '14px', whiteSpace: 'nowrap' }}>
+                          {Number(entry.score).toLocaleString()} pts
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           {entry.game_id?.image_url && (
                             <img
                               src={resolveAssetUrl(entry.game_id.image_url)}
                               alt={entry.game_id.title}
-                              style={{ width: '32px', height: '32px', borderRadius: '6px', objectFit: 'cover' }}
+                              style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover' }}
                             />
                           )}
-                          <span style={{ color: '#e2e8f0' }}>{entry.game_id?.title || 'Game'}</span>
+                          <div>
+                            <div style={{ color: '#e2e8f0', fontSize: '13px', fontWeight: 600 }}>{entry.game_id?.title || 'Game'}</div>
+                            <div style={{ color: '#cbd5e1', fontSize: '11px' }}>{new Date(entry.createdAt).toLocaleDateString()}</div>
+                          </div>
                         </div>
-                      </td>
-                      <td style={{ color: '#fbbf24', fontWeight: 800, fontFamily: "'Orbitron', sans-serif" }}>
-                        {Number(entry.score).toLocaleString()} pts
-                      </td>
-                      <td style={{ color: '#94a3b8', fontSize: '13px' }}>
-                        {new Date(entry.createdAt).toLocaleDateString()}
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <Link to={getGamePlayPath(entry.game_id)} className="site-btn" style={{ padding: '6px 14px', fontSize: '11px' }}>
+                        <Link to={getGamePlayPath(entry.game_id)} className="site-btn" style={{ padding: '7px 14px', fontSize: '11px' }}>
                           Challenge
                         </Link>
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                  </div>
+                </div>
+
+                <div className="d-none d-md-block" style={{ overflowX: 'auto' }}>
+                  <table className="table table-dark table-borderless mb-0" style={{ background: 'transparent', width: '100%', minWidth: '620px' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', fontSize: '12px', textTransform: 'uppercase' }}>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Game</th>
+                        <th>Score</th>
+                        <th>Date</th>
+                        <th style={{ textAlign: 'right' }}>Play</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {scores.map((entry, idx) => (
+                        <tr key={entry._id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                          <td style={{ fontWeight: 900, color: idx === 0 ? '#fbbf24' : idx === 1 ? '#e2e8f0' : idx === 2 ? '#fb923c' : '#d946ef', fontSize: '16px', whiteSpace: 'nowrap' }}>
+                            #{idx + 1}
+                          </td>
+                          <td style={{ fontWeight: 700, color: '#fff', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <UserAvatar user={entry.user_id} name={entry.user_id?.name || 'Player'} size={32} radius="50%" />
+                              <span>{entry.user_id?.name || 'Player'}</span>
+                              {entry.user_id?.vip_badge && <span title="VIP Player">👑</span>}
+                            </div>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              {entry.game_id?.image_url && (
+                                <img
+                                  src={resolveAssetUrl(entry.game_id.image_url)}
+                                  alt={entry.game_id.title}
+                                  style={{ width: '32px', height: '32px', borderRadius: '6px', objectFit: 'cover' }}
+                                />
+                              )}
+                              <span style={{ color: '#e2e8f0' }}>{entry.game_id?.title || 'Game'}</span>
+                            </div>
+                          </td>
+                          <td style={{ color: '#fbbf24', fontWeight: 800, fontFamily: "'Orbitron', sans-serif", whiteSpace: 'nowrap' }}>
+                            {Number(entry.score).toLocaleString()} pts
+                          </td>
+                          <td style={{ color: '#cbd5e1', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                            {new Date(entry.createdAt).toLocaleDateString()}
+                          </td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <Link to={getGamePlayPath(entry.game_id)} className="site-btn" style={{ padding: '6px 14px', fontSize: '11px' }}>
+                              Challenge
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
               <div className="text-center py-5">
                 <p style={{ color: '#94a3b8', marginBottom: '16px' }}>No scores recorded for this filter yet.</p>

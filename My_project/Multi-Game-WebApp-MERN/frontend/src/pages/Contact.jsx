@@ -153,7 +153,7 @@ const Contact = () => {
                 }}>
                   <div style={{ fontSize: '42px', marginBottom: '12px' }}>🔒</div>
                   <h4 className="text-white" style={{ marginBottom: '10px', fontWeight: 700 }}>Login Required</h4>
-                  <p style={{ color: '#aaa6c7', marginBottom: '20px', fontSize: '15px' }}>
+                  <p style={{ color: '#e2dcf5', marginBottom: '20px', fontSize: '15px' }}>
                     You must be logged in to send us a message.
                   </p>
                   <Link

@@ -141,7 +141,7 @@ const Register = () => {
                   </button>
                   <div className="mt-3">
                     <span className="text-white">Already have an account? </span>
-                    <Link to="/login" className="text-primary font-weight-bold">Login here</Link>
+                    <Link to="/login" style={{ color: '#f472b6', fontWeight: 700, textDecoration: 'underline' }}>Login here</Link>
                   </div>
                 </div>
               </form>

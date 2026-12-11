@@ -52,7 +52,9 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/games" element={<Games />} />
           <Route path="/tictactoe" element={<TicTacToe />} />
+          <Route path="/games/tic-tac-toe" element={<TicTacToe />} />
           <Route path="/chess" element={<ChessGame />} />
+          <Route path="/games/chess" element={<ChessGame />} />
           <Route path="/play/:id" element={<PlayGame />} />
           <Route path="/reviews" element={<Reviews />} />
           <Route path="/leaderboard" element={<Leaderboard />} />

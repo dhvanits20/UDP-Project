@@ -86,11 +86,11 @@ img {
 
 .eg-mobile-drawer {
   margin-top: 10px;
-  background: rgba(15, 6, 30, 0.97);
-  border: 1px solid rgba(176, 27, 165, 0.45);
+  background: #0d051b;
+  border: 1px solid rgba(176, 27, 165, 0.55);
   border-radius: 14px;
   padding: 12px 14px;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
   animation: egFadeSlide 0.2s ease-out;
 }
 
@@ -272,15 +272,97 @@ img {
   display: block;
 }
 
-/* Mobile Responsive Polish */
-@media only screen and (max-width: 767px) {
-  .header-bar-warp {
-    padding: 14px 14px 10px !important;
+/* Bootstrap 4 gap utility polyfills & Footer / Readability Polish */
+.gap-2 {
+  gap: 0.5rem !important;
+}
+
+.gap-3 {
+  gap: 1rem !important;
+}
+
+.footer-menu li a:after {
+  display: none !important;
+}
+
+.footer-menu li a {
+  padding-right: 0 !important;
+}
+
+.copyright {
+  color: #cbd5e1 !important;
+  opacity: 0.78 !important;
+  font-size: 13px !important;
+  line-height: 1.5;
+  padding: 0 12px;
+}
+
+.blog-text p,
+.blog-content p,
+.review-content p,
+.contact-text p,
+.game-single-content p,
+.game-single-content .gs-meta,
+.blog-text .top-meta,
+.review-content .top-meta {
+  color: #d8d2ea !important;
+}
+
+.categories-widget ul li a,
+.trending-widget .tw-text .tw-meta,
+.rating-widget ul li,
+.rating-widget .rating h5 i,
+.review-content .rating h5 i {
+  color: #cbd5e1 !important;
+}
+
+.categories-widget ul li a:hover {
+  color: #ff5ec4 !important;
+}
+
+.site-breadcrumb span {
+  color: #ff5ec4 !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+
+.blog-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  margin-bottom: 24px;
+}
+
+.blog-filter li {
+  display: block;
+}
+
+.blog-filter li a,
+.blog-filter li button {
+  margin: 0 !important;
+  border-radius: 999px !important;
+}
+
+/* Mobile & Tablet Responsive Polish */
+@media only screen and (max-width: 991px) {
+  .header-section {
+    padding: 0 !important;
   }
+  .header-bar-warp {
+    background: rgba(8, 22, 36, 0.96) !important;
+    padding: 12px 14px !important;
+    border-radius: 0 0 14px 14px;
+  }
+}
+
+@media only screen and (max-width: 767px) {
   .games-section,
   .games-single-page,
-  .blog-section.spad {
-    padding: 40px 0 !important;
+  .blog-section.spad,
+  .blog-page,
+  .review-section,
+  .contact-page {
+    padding: 36px 0 !important;
   }
   .site-btn {
     min-width: 0 !important;
@@ -302,28 +384,44 @@ img {
     width: 100%;
   }
   .eg-hero-slide {
-    min-height: 410px;
-    padding: 112px 14px 72px;
+    min-height: 390px;
+    padding: 100px 14px 76px;
   }
   .eg-hero-slide h2 {
-    font-size: clamp(2.2rem, 11vw, 3.6rem) !important;
+    font-size: clamp(2.1rem, 11vw, 3.4rem) !important;
     line-height: 1.05;
   }
   .eg-hero-slide p {
     font-size: 14px !important;
     line-height: 1.5;
+    margin-bottom: 28px !important;
   }
   .page-top-section {
     height: auto !important;
-    min-height: 190px;
-    padding: 105px 16px 28px !important;
+    min-height: 168px;
+    padding: 88px 0 24px !important;
+    background-size: cover;
+    background-position: center;
+  }
+  .page-top-section .page-info {
+    padding: 0 15px !important;
   }
   .page-top-section .page-info h2 {
-    font-size: clamp(1.8rem, 8vw, 2.6rem) !important;
+    font-size: clamp(1.75rem, 8vw, 2.5rem) !important;
+  }
+  .blog-filter {
+    gap: 8px;
+    margin-bottom: 20px !important;
+  }
+  .blog-filter li a,
+  .blog-filter li button {
+    padding: 9px 16px !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
   }
   .eg-game-row {
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
   .eg-game-row-thumb {
     flex: none;
@@ -332,8 +430,64 @@ img {
   .eg-game-row-thumb img {
     height: 195px;
   }
+  .widget-item .widget-title {
+    padding-left: 0 !important;
+    margin-bottom: 18px !important;
+  }
+  .categories-widget {
+    padding: 26px 20px 14px !important;
+    border-radius: 14px;
+  }
+  .categories-widget ul {
+    padding: 0 !important;
+  }
+  .big-blog-item {
+    margin-bottom: 36px !important;
+  }
+  .big-blog-item .blog-thumbnail img {
+    height: 220px !important;
+    border-radius: 10px;
+  }
+  .review-item {
+    margin-bottom: 36px !important;
+  }
+  .review-pic img {
+    height: 210px !important;
+    border-radius: 10px;
+  }
+  .review-content h3 {
+    margin-bottom: 14px !important;
+    font-size: 22px !important;
+  }
+  .review-content p {
+    margin-bottom: 18px !important;
+  }
+  .map iframe {
+    height: 260px !important;
+    margin-bottom: 32px !important;
+    border-radius: 12px;
+  }
+  .footer-section {
+    padding: 50px 0 84px !important;
+  }
+  .footer-menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 18px;
+    padding: 0;
+    margin: 20px 0 !important;
+  }
+  .footer-menu li a {
+    margin-right: 0 !important;
+    padding: 4px 2px !important;
+  }
   .game-single-content .gs-title {
     font-size: 26px !important;
+  }
+  .chess-container,
+  .tic-tac-toe-container {
+    margin-bottom: 52px;
   }
   .game-card {
     padding: 16px !important;
@@ -342,16 +496,28 @@ img {
   .game-card h2 {
     font-size: 1.5rem !important;
   }
+  .board-wrap {
+    padding: 8px !important;
+  }
   .board-header .status-msg {
     font-size: 1rem !important;
   }
   .tic-tac-toe-container .cell-btn {
     font-size: clamp(1.6rem, 9vw, 2.5rem) !important;
   }
-  .table-responsive, table {
+  .table-responsive {
     display: block;
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media only screen and (max-width: 420px) {
+  .tic-tac-toe-container .board-grid,
+  .tic-tac-toe-container .row.g-2 {
+    max-width: 300px;
+    margin-left: auto;
+    margin-right: auto;
   }
 }

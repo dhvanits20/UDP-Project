@@ -57,7 +57,7 @@ const Login = () => {
         <div className="container">
           <div className="row">
             <div className="col-lg-12">
-              <div className="section-title text-white">
+              <div className="section-title text-white" style={{ marginBottom: '26px' }}>
                 <h2>Login to your account</h2>
               </div>
               <form className="contact-form" onSubmit={handleSubmit}>
@@ -73,7 +73,7 @@ const Login = () => {
                       autoFocus
                     />
                   </div>
-                  <div className="col-md-6">&nbsp;</div>
+                  <div className="col-md-6 d-none d-md-block">&nbsp;</div>
                   <div className="col-md-6">
                     <input
                       type="password"
@@ -88,33 +88,52 @@ const Login = () => {
                         <strong>{error}</strong>
                       </span>
                     )}
-                    <div className="mt-2 mb-2">
-                      <Link to="/forgot-password" className="text-primary" style={{ fontSize: '0.9rem' }}>
+                    <div className="mt-2 mb-3">
+                      <Link to="/forgot-password" style={{ fontSize: '0.95rem', color: '#f472b6', fontWeight: 700, textDecoration: 'underline' }}>
                         Forgot Password?
                       </Link>
                     </div>
                   </div>
                   <div className="col-lg-12">
-                    <div className="form-check" style={{ marginBottom: '20px', paddingLeft: 0 }}>
+                    <label
+                      htmlFor="remember"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        marginBottom: '22px',
+                        cursor: 'pointer',
+                        color: '#fff',
+                        fontSize: '15px',
+                        fontWeight: 500
+                      }}
+                    >
                       <input
-                        className="form-check-input"
                         type="checkbox"
                         name="remember"
                         id="remember"
                         checked={formData.remember}
                         onChange={handleChange}
-                        style={{ width: 'auto', height: 'auto', display: 'inline-block', marginRight: '5px' }}
+                        style={{
+                          position: 'static',
+                          margin: 0,
+                          padding: 0,
+                          width: '18px',
+                          height: '18px',
+                          accentColor: '#d946ef',
+                          cursor: 'pointer'
+                        }}
                       />
-                      <label className="form-check-label text-white" htmlFor="remember">
-                        Remember Me
-                      </label>
+                      <span>Remember Me</span>
+                    </label>
+                    <div>
+                      <button className="site-btn" type="submit" disabled={loading}>
+                        {loading ? 'Logging in...' : 'Login'} <img src="/assets/img/icons/double-arrow.png" alt="#" />
+                      </button>
                     </div>
-                    <button className="site-btn" type="submit" disabled={loading}>
-                      {loading ? 'Logging in...' : 'Login'} <img src="/assets/img/icons/double-arrow.png" alt="#" />
-                    </button>
                     <div className="mt-3">
                       <span className="text-white">New Player? </span>
-                      <Link to="/register" className="text-primary font-weight-bold">Create Account</Link>
+                      <Link to="/register" style={{ color: '#f472b6', fontWeight: 700, textDecoration: 'underline' }}>Create Account</Link>
                     </div>
                   </div>
                 </div>
