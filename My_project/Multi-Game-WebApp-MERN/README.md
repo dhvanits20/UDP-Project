@@ -1,6 +1,10 @@
 # ENDGAME - Full-Stack MERN Gaming & Publishing Platform
 
-A comprehensive, production-grade gaming portal and publishing platform built with MongoDB, Express.js, React 19, and Node.js.
+> **Live Web App:** [https://endgame-web-production.up.railway.app](https://endgame-web-production.up.railway.app)  
+> **Video Walkthrough:** [Watch on YouTube](https://www.youtube.com/watch?v=x1YNjpxUjss)  
+> **Android App (APK):** [GitHub Releases](https://github.com/dhvanits20/UDP-Project/releases/latest)
+
+A comprehensive, production-grade gaming portal, Android WebView app, and publishing platform built with MongoDB, Express 5, React 19, Node.js, and Kotlin.
 
 ---
 

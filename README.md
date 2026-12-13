@@ -1,8 +1,16 @@
-# 🎮 ENDGAME - Universal Multi-Game Web Platform (MERN Stack)
+# 🎮 ENDGAME - Universal Multi-Game Web Platform & Android App (MERN + Kotlin)
 
-Welcome to **ENDGAME**, a full-featured, modern multi-game web gaming and distribution platform built on the **MERN** stack (MongoDB, Express, React 19, Node.js).
+> **Live Web App:** [https://endgame-web-production.up.railway.app](https://endgame-web-production.up.railway.app)  
+> **Demo Explainer Video:** [Watch on YouTube](https://www.youtube.com/watch?v=x1YNjpxUjss)  
+> **Android App (APK):** [Download Latest Release (`ENDGAME-app-debug.apk`)](https://github.com/dhvanits20/UDP-Project/releases/latest)
 
-ENDGAME empowers players to play a diverse library of games directly in their browser, allows game developers to upload, publish, and track their games, and provides administrators with a robust control center featuring live telemetry, interactive sandbox preview, and automated PDF report generation.
+<p align="center">
+  <img src="./endgame_showcase_banner.jpg" alt="ENDGAME Multi-Game Platform Banner" width="100%" />
+</p>
+
+Welcome to **ENDGAME**, a full-featured, modern multi-game web & mobile gaming distribution platform built on the **MERN** stack (MongoDB, Express 5, React 19, Node.js) with a **Kotlin Android WebView companion app** (`ENDGAME-Android`).
+
+ENDGAME empowers players to play a diverse library of games directly in their browser or Android phone without downloads, allows game developers to upload, publish, and track their games, and provides administrators with a robust control center featuring live telemetry, interactive sandbox preview, and automated PDF report generation.
 
 ---
 
@@ -51,6 +59,11 @@ ENDGAME empowers players to play a diverse library of games directly in their br
 ### 6. 🏆 Gamification & Leaderboards
 - Player coin rewards, high-score leaderboards, and tiered achievements (Novice, Champion, Grandmaster).
 
+### 7. 📱 Unified Android Companion App & Cloud Hosting
+- **Single-UI Android Shell (`My_project/ENDGAME-Android`)**: Built in Kotlin + Jetpack Compose wrapping a tuned fullscreen WebView (`EndgameSingleWebShell`) pointing live at Railway (`https://endgame-web-production.up.railway.app`), so newly approved web games and UI updates appear automatically on mobile without rebuilding the APK.
+- **Responsive Mobile Web UX**: Mobile navigation drawer, stacked leaderboard cards, compact filter pills, and touch-friendly boards.
+- **Production Cloud Deployment**: Containerized multi-stage Docker build deployed on Railway with persistent MongoDB and `/app/backend/uploads` volumes, Gmail SMTP alerts, and Google Gemini AI integration.
+
 ---
 
 ## 👥 Default Demo Credentials
@@ -69,10 +82,15 @@ When running with the built-in database seeder (including the automatic In-Memor
 
 ```
 UDP-Project/
+├── Dockerfile                            # Production multi-stage Docker image (React + Node)
+├── railway.json / .railwayignore         # Railway deployment configuration
 ├── Documentation.docx / .pdf             # Project specification documents
+├── ENDGAME_Project_Explainer.mp4         # Project walkthrough & showcase video
+├── endgame_showcase_banner.jpg           # Showcase banner artwork
 ├── postman/                              # Postman API test collection
 ├── run_project.bat                       # One-click startup script for both servers
 └── My_project/
+    ├── ENDGAME-Android/                  # Kotlin Android companion application
     └── Multi-Game-WebApp-MERN/
         ├── backend/                      # Node.js + Express REST API
         │   ├── config/                   # MongoDB connection & memory fallback

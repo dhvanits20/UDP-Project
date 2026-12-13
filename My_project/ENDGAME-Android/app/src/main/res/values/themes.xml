@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Endgame" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">#0D051B</item>
+        <item name="android:navigationBarColor">#0D051B</item>
+    </style>
+</resources>
